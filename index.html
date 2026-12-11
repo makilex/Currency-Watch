@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Currency Watch — Live Multi-Currency &amp; Trend Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    /* Custom scrollbar for horizontal matrix on small screens */
+    .matrix-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .matrix-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .matrix-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    /* Remove default spinner from number inputs */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Main App Wrapper -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+
+    <!-- Top Header Bar -->
+    <header class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand & Live Feed Status -->
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
+              CW
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                Currency Watch
+              </h1>
+              <p id="headerSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
+                USD &bull; EUR &bull; CHF &bull; RON Cross-Rates &amp; Trend Analytics
+              </p>
+            </div>
+          </div>
+
+          <!-- Feed Status Pill -->
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-0.5 flex-wrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800/90 font-medium text-slate-700 dark:text-slate-300">
+              <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+              <span id="sourceLabel">Connecting to live FX feed...</span>
+            </span>
+            <span id="updatedLabel" class="text-slate-500 dark:text-slate-400"></span>
+          </div>
+        </div>
+
+        <!-- Actions: Reset Defaults, Auto-Refresh, Refresh & Theme Toggle -->
+        <div class="flex items-center gap-2 flex-wrap justify-start lg:justify-end">
+          <button
+            id="resetDefaultsBtn"
+            type="button"
+            class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            title="Restore default USD, EUR, CHF, RON slots"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+            </svg>
+            <span>Reset Defaults</span>
+          </button>
+
+          <!-- Configurable Auto-Refresh Control & Live Countdown -->
+          <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 p-0.5 text-xs">
+            <label for="autoRefreshSelect" class="sr-only">Auto-refresh interval</label>
+            <div class="relative inline-flex items-center">
+              <select
+                id="autoRefreshSelect"
+                aria-label="Auto-refresh interval"
+                title="Configure automatic spot rate refresh interval"
+                class="appearance-none pl-2.5 pr-6 py-1.5 rounded-lg font-medium bg-transparent hover:bg-slate-200/70 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+              >
+                <option value="0">Auto: Off</option>
+                <option value="5">Auto: 5m</option>
+                <option value="15" selected>Auto: 15m</option>
+                <option value="60">Auto: 60m</option>
+              </select>
+              <svg class="w-3.5 h-3.5 text-slate-400 pointer-events-none -ml-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+              </svg>
+            </div>
+            <span
+              id="autoRefreshBadge"
+              class="px-2 py-1 rounded-lg font-mono text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60 select-none"
+              title="Time until next automatic rate check"
+            >
+              Next: 15:00
+            </span>
+          </div>
+
+          <button
+            id="refreshBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 active:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            aria-label="Refresh exchange rates"
+          >
+            <svg id="refreshIcon" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Refresh Rates</span>
+          </button>
+
+          <button
+            id="themeToggle"
+            type="button"
+            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            aria-label="Toggle color theme"
+            title="Switch Light / Dark theme"
+          >
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="sunIcon" class="w-5 h-5 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="moonIcon" class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Instant Multi-Currency Converter -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+            Instant Multi-Currency Converter
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Convert any amount across your 4 active currencies simultaneously. Swap any currency slot using its dropdown.
+          </p>
+        </div>
+
+        <!-- Quick Amount Presets -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-medium text-slate-400 dark:text-slate-500 mr-1">Presets:</span>
+          <button type="button" data-amount="1" class="preset-amount-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 transition-colors">1</button>
+          <button type="button" data-amount="100" class="preset-amount-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors">100</button>
+          <button type="button" data-amount="1000" class="preset-amount-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 transition-colors">1,000</button>
+          <button type="button" data-amount="5000" class="preset-amount-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 transition-colors">5,000</button>
+        </div>
+      </div>
+
+      <!-- Amount + Base Currency Selector Row -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+        <div class="md:col-span-5 relative">
+          <label for="amountInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+            Amount to Convert
+          </label>
+          <div class="relative flex items-center">
+            <span id="baseSymbolPrefix" class="absolute left-3.5 text-sm font-semibold text-slate-400 dark:text-slate-500 select-none pointer-events-none">$</span>
+            <input
+              id="amountInput"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0"
+              value="100"
+              placeholder="Enter amount..."
+              class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-base sm:text-lg font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+            />
+          </div>
+        </div>
+
+        <div class="md:col-span-7">
+          <span class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+            Active Base Currency
+          </span>
+          <div id="baseSelectorGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Conversion Output Cards for the 3 Target Currencies -->
+      <div id="converterResultsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-1">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Section 2: Historical Exchange Rate Evolution & Quick-Glance Trend Assessment -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+              Historical Evolution &amp; Trend Assessment
+            </h2>
+            <span id="historySourceBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
+              ECB Reference Series
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Track percentage performance, directional momentum, and daily progression over any preset or custom date window.
+          </p>
+        </div>
+
+        <!-- Quick Timeline Presets -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-preset="7D" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">7D</button>
+          <button type="button" data-preset="1M" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">1M</button>
+          <button type="button" data-preset="3M" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors">3M</button>
+          <button type="button" data-preset="6M" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">6M</button>
+          <button type="button" data-preset="1Y" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">1Y</button>
+          <button type="button" data-preset="YTD" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">YTD</button>
+          <button type="button" data-preset="5Y" class="timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">5Y</button>
+        </div>
+      </div>
+
+      <!-- Calendar Date Pickers + Natural-Language Smart Range Bar -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 rounded-xl p-3.5">
+        <div class="sm:col-span-6 lg:col-span-3">
+          <label for="startDateInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Start Date
+          </label>
+          <input
+            id="startDateInput"
+            type="date"
+            class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div class="sm:col-span-6 lg:col-span-3">
+          <label for="endDateInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            End Date
+          </label>
+          <input
+            id="endDateInput"
+            type="date"
+            class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div class="lg:col-span-6">
+          <div class="flex items-center justify-between mb-1 gap-2">
+            <label for="smartRangeInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Smart Range Input
+            </label>
+            <span id="rangeSpanBadge" class="text-[11px] font-mono font-medium text-indigo-600 dark:text-indigo-400">
+              90 days
+            </span>
+          </div>
+          <div class="flex gap-2">
+            <input
+              id="smartRangeInput"
+              type="text"
+              placeholder='Try "last 45 days", "18 months", "2 weeks", or "Jan 2025 - Dec 2025"'
+              class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="applySmartRangeBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick-Glance Trend Assessment Cards -->
+      <div id="trendCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Interactive SVG Evolution Chart Container -->
+      <div class="border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 sm:p-5 bg-slate-50/60 dark:bg-slate-950/50 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Target Pair Tabs (for Single-Pair mode) -->
+          <div id="chartPairTabs" class="flex items-center gap-1.5 flex-wrap">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Chart Mode Toggle: Single Pair vs Compare All (% Change) -->
+          <div class="inline-flex rounded-xl bg-slate-200/70 dark:bg-slate-800 p-1 self-start sm:self-auto">
+            <button
+              id="chartModeSingleBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all"
+            >
+              Single Pair
+            </button>
+            <button
+              id="chartModeCompareBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all"
+            >
+              Compare All (% Change)
+            </button>
+          </div>
+        </div>
+
+        <!-- Chart Metadata & Scrub Readout Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs min-h-[24px]">
+          <div id="chartTitleSummary" class="font-medium text-slate-700 dark:text-slate-300">
+            Loading historical trajectory...
+          </div>
+          <div id="chartHoverReadout" class="font-mono text-slate-600 dark:text-slate-300">
+            Hover or touch chart to inspect daily values
+          </div>
+        </div>
+
+        <!-- Responsive SVG Chart Canvas -->
+        <div id="chartContainer" class="relative w-full h-64 sm:h-72 select-none touch-pan-y">
+          <svg id="evolutionSvg" class="w-full h-full overflow-visible" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 4x4 Cross-Rate Matrix -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+            4&times;4 Live Cross-Rate Matrix
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Rows represent 1 unit of the base currency. Click any rate cell to copy, or use the dropdowns to swap any row/column currency.
+          </p>
+        </div>
+        <span class="text-xs text-slate-400 dark:text-slate-500">
+          Tap any cell to copy rate
+        </span>
+      </div>
+
+      <div class="overflow-x-auto matrix-scroll rounded-xl border border-slate-200/80 dark:border-slate-800">
+        <table id="crossRateTable" class="w-full text-left border-collapse min-w-[540px]">
+          <!-- Populated dynamically by JS -->
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer Disclaimer -->
+    <footer class="text-center text-xs text-slate-400 dark:text-slate-500 pb-4 space-y-1">
+      <p>
+        Spot rates sourced from open.er-api.com with automatic fallback to jsDelivr (@fawazahmed0/currency-api). Historical daily series sourced from ECB via Frankfurter with jsDelivr archive fallback.
+      </p>
+      <p>
+        Informational reference rates only — verify bank spreads before executing transfers.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Non-blocking Toast Notification -->
+  <div
+    id="toastBanner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium shadow-lg"
+  >
+    Copied to clipboard
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // CURRENCY CATALOG (34 Major World Currencies)
+      // =========================================================================
+      const CURRENCY_CATALOG = [
+        { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸', ecb: true },
+        { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺', ecb: true },
+        { code: 'CHF', name: 'Swiss Franc', symbol: 'CHF', flag: '🇨🇭', ecb: true },
+        { code: 'RON', name: 'Romanian Leu', symbol: 'lei', flag: '🇷🇴', ecb: true },
+        { code: 'GBP', name: 'British Pound', symbol: '£', flag: '🇬🇧', ecb: true },
+        { code: 'JPY', name: 'Japanese Yen', symbol: '¥', flag: '🇯🇵', ecb: true },
+        { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦', ecb: true },
+        { code: 'AUD', name: 'Australian Dollar', symbol: 'A$', flag: '🇦🇺', ecb: true },
+        { code: 'NZD', name: 'New Zealand Dollar', symbol: 'NZ$', flag: '🇳🇿', ecb: true },
+        { code: 'CNY', name: 'Chinese Yuan', symbol: '¥', flag: '🇨🇳', ecb: true },
+        { code: 'HKD', name: 'Hong Kong Dollar', symbol: 'HK$', flag: '🇭🇰', ecb: true },
+        { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$', flag: '🇸🇬', ecb: true },
+        { code: 'SEK', name: 'Swedish Krona', symbol: 'kr', flag: '🇸🇪', ecb: true },
+        { code: 'NOK', name: 'Norwegian Krone', symbol: 'kr', flag: '🇳🇴', ecb: true },
+        { code: 'DKK', name: 'Danish Krone', symbol: 'kr', flag: '🇩🇰', ecb: true },
+        { code: 'PLN', name: 'Polish Zloty', symbol: 'zł', flag: '🇵🇱', ecb: true },
+        { code: 'HUF', name: 'Hungarian Forint', symbol: 'Ft', flag: '🇭🇺', ecb: true },
+        { code: 'CZK', name: 'Czech Koruna', symbol: 'Kč', flag: '🇨🇿', ecb: true },
+        { code: 'BGN', name: 'Bulgarian Lev', symbol: 'лв', flag: '🇧🇬', ecb: true },
+        { code: 'TRY', name: 'Turkish Lira', symbol: '₺', flag: '🇹🇷', ecb: true },
+        { code: 'BRL', name: 'Brazilian Real', symbol: 'R$', flag: '🇧🇷', ecb: true },
+        { code: 'MXN', name: 'Mexican Peso', symbol: 'Mex$', flag: '🇲🇽', ecb: true },
+        { code: 'INR', name: 'Indian Rupee', symbol: '₹', flag: '🇮🇳', ecb: true },
+        { code: 'KRW', name: 'South Korean Won', symbol: '₩', flag: '🇰🇷', ecb: true },
+        { code: 'ZAR', name: 'South African Rand', symbol: 'R', flag: '🇿🇦', ecb: true },
+        { code: 'AED', name: 'UAE Dirham', symbol: 'AED', flag: '🇦🇪', ecb: false },
+        { code: 'SAR', name: 'Saudi Riyal', symbol: 'SAR', flag: '🇸🇦', ecb: false },
+        { code: 'ILS', name: 'Israeli New Shekel', symbol: '₪', flag: '🇮🇱', ecb: true },
+        { code: 'THB', name: 'Thai Baht', symbol: '฿', flag: '🇹🇭', ecb: true },
+        { code: 'IDR', name: 'Indonesian Rupiah', symbol: 'Rp', flag: '🇮🇩', ecb: true },
+        { code: 'MYR', name: 'Malaysian Ringgit', symbol: 'RM', flag: '🇲🇾', ecb: true },
+        { code: 'PHP', name: 'Philippine Peso', symbol: '₱', flag: '🇵🇭', ecb: true },
+        { code: 'ISK', name: 'Icelandic Krona', symbol: 'kr', flag: '🇮🇸', ecb: true },
+        { code: 'MDL', name: 'Moldovan Leu', symbol: 'L', flag: '🇲🇩', ecb: false }
+      ];
+
+      const CURRENCY_MAP = Object.fromEntries(CURRENCY_CATALOG.map((c) => [c.code, c]));
+      const DEFAULT_SLOTS = ['USD', 'EUR', 'CHF', 'RON'];
+      const SLOTS_STORAGE_KEY = 'currency_watch_slots_v4';
+      const THEME_STORAGE_KEY = 'currency_watch_theme_v1';
+      const CACHE_KEY = 'currency_watch_cached_rates_v4';
+      const AUTO_REFRESH_STORAGE_KEY = 'currency_watch_autorefresh_mins_v1';
+      const VALID_REFRESH_INTERVALS = [0, 5, 15, 60];
+      const EARLIEST_ECB_DATE = '1999-01-04';
+      const EARLIEST_JSDELIVR_DATE = '2024-03-02';
+
+      const SERIES_COLORS = [
+        { stroke: '#4f46e5', fill: 'rgba(79, 70, 229, 0.14)', badgeBg: 'bg-indigo-600' },
+        { stroke: '#0d9488', fill: 'rgba(13, 148, 136, 0.14)', badgeBg: 'bg-teal-600' },
+        { stroke: '#d97706', fill: 'rgba(217, 119, 6, 0.14)', badgeBg: 'bg-amber-600' }
+      ];
+
+      // =========================================================================
+      // STORAGE & DATE HELPERS
+      // =========================================================================
+      function getCurrencyMeta(code) {
+        return CURRENCY_MAP[code] || { code, name: code, symbol: code, flag: '🌐', ecb: false };
+      }
+
+      function loadSavedSlots() {
+        try {
+          const raw = localStorage.getItem(SLOTS_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length === 4 && parsed.every((c) => CURRENCY_MAP[c])) {
+              const unique = new Set(parsed);
+              if (unique.size === 4) return parsed;
+            }
+          }
+        } catch (_) {
+          // Ignore storage errors
+        }
+        return [...DEFAULT_SLOTS];
+      }
+
+      function saveSlots(slots) {
+        try {
+          localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(slots));
+        } catch (_) {
+          // Ignore quota errors
+        }
+      }
+
+      function loadSavedAutoRefreshMinutes() {
+        try {
+          const raw = localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
+          if (raw !== null) {
+            const parsed = Number(raw);
+            if (VALID_REFRESH_INTERVALS.includes(parsed)) {
+              return parsed;
+            }
+          }
+        } catch (_) {
+          // Ignore storage errors
+        }
+        return 15;
+      }
+
+      function saveAutoRefreshMinutes(mins) {
+        try {
+          localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, String(mins));
+        } catch (_) {
+          // Ignore quota errors
+        }
+      }
+
+      function toISODate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseISODate(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function getTodayISO() {
+        return toISODate(new Date());
+      }
+
+      function getPresetDates(preset) {
+        const end = new Date();
+        const start = new Date();
+        switch (preset) {
+          case '7D':
+            start.setDate(end.getDate() - 7);
+            break;
+          case '1M':
+            start.setMonth(end.getMonth() - 1);
+            break;
+          case '3M':
+            start.setMonth(end.getMonth() - 3);
+            break;
+          case '6M':
+            start.setMonth(end.getMonth() - 6);
+            break;
+          case '1Y':
+            start.setFullYear(end.getFullYear() - 1);
+            break;
+          case 'YTD':
+            start.setMonth(0, 1);
+            if (toISODate(start) === toISODate(end)) {
+              start.setDate(end.getDate() - 7);
+            }
+            break;
+          case '5Y':
+            start.setFullYear(end.getFullYear() - 5);
+            break;
+          default:
+            start.setMonth(end.getMonth() - 3);
+        }
+        return { startDate: toISODate(start), endDate: toISODate(end) };
+      }
+
+      function formatRate(val, decimals = 4) {
+        if (!Number.isFinite(val)) return '—';
+        return val.toLocaleString('en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function getSmartDecimals(code) {
+        if (['JPY', 'KRW', 'HUF', 'IDR'].includes(code)) return 2;
+        return 4;
+      }
+
+      function buildCurrencyOptionsHTML(selectedCode, disabledCodes = []) {
+        return CURRENCY_CATALOG.map((c) => {
+          const isSelected = c.code === selectedCode;
+          const isDisabled = !isSelected && disabledCodes.includes(c.code);
+          return `<option value="${c.code}" ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}>${c.flag} ${c.code} — ${c.name}</option>`;
+        }).join('');
+      }
+
+      function buildCompactCurrencyOptionsHTML(selectedCode, disabledCodes = []) {
+        return CURRENCY_CATALOG.map((c) => {
+          const isSelected = c.code === selectedCode;
+          const isDisabled = !isSelected && disabledCodes.includes(c.code);
+          return `<option value="${c.code}" ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}>${c.flag} ${c.code}</option>`;
+        }).join('');
+      }
+
+      // =========================================================================
+      // APPLICATION STATE
+      // =========================================================================
+      const initialRange = getPresetDates('3M');
+      const initialSlots = loadSavedSlots();
+      const initialAutoRefreshMins = loadSavedAutoRefreshMinutes();
+
+      const state = {
+        slots: initialSlots,
+        amount: 100,
+        baseCurrency: initialSlots[0],
+        usdRates: null,
+        sourceName: '',
+        updatedAt: null,
+        isLoading: false,
+        // Auto-Refresh State
+        autoRefreshMinutes: initialAutoRefreshMins,
+        lastFetchAttemptAt: Date.now(),
+        nextRefreshAt: initialAutoRefreshMins > 0 ? Date.now() + initialAutoRefreshMins * 60 * 1000 : null,
+        autoRefreshTickId: null,
+        isTabHidden: typeof document !== 'undefined' ? document.hidden : false,
+        // Historical & Chart State
+        activePreset: '3M',
+        startDate: initialRange.startDate,
+        endDate: initialRange.endDate,
+        historySeries: [],
+        historySourceLabel: 'ECB Reference Series',
+        historyCache: new Map(),
+        chartMode: 'single', // 'single' | 'compare'
+        selectedTargetCurrency: initialSlots[1],
+        hoveredIndex: null
+      };
+
+      // =========================================================================
+      // DOM REFERENCES
+      // =========================================================================
+      const els = {
+        headerSubtitle: document.getElementById('headerSubtitle'),
+        resetDefaultsBtn: document.getElementById('resetDefaultsBtn'),
+        autoRefreshSelect: document.getElementById('autoRefreshSelect'),
+        autoRefreshBadge: document.getElementById('autoRefreshBadge'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        refreshIcon: document.getElementById('refreshIcon'),
+        themeToggle: document.getElementById('themeToggle'),
+        sunIcon: document.getElementById('sunIcon'),
+        moonIcon: document.getElementById('moonIcon'),
+        statusDot: document.getElementById('statusDot'),
+        sourceLabel: document.getElementById('sourceLabel'),
+        updatedLabel: document.getElementById('updatedLabel'),
+        amountInput: document.getElementById('amountInput'),
+        baseSymbolPrefix: document.getElementById('baseSymbolPrefix'),
+        baseSelectorGrid: document.getElementById('baseSelectorGrid'),
+        converterResultsGrid: document.getElementById('converterResultsGrid'),
+        historySourceBadge: document.getElementById('historySourceBadge'),
+        startDateInput: document.getElementById('startDateInput'),
+        endDateInput: document.getElementById('endDateInput'),
+        smartRangeInput: document.getElementById('smartRangeInput'),
+        applySmartRangeBtn: document.getElementById('applySmartRangeBtn'),
+        rangeSpanBadge: document.getElementById('rangeSpanBadge'),
+        trendCardsGrid: document.getElementById('trendCardsGrid'),
+        chartPairTabs: document.getElementById('chartPairTabs'),
+        chartModeSingleBtn: document.getElementById('chartModeSingleBtn'),
+        chartModeCompareBtn: document.getElementById('chartModeCompareBtn'),
+        chartTitleSummary: document.getElementById('chartTitleSummary'),
+        chartHoverReadout: document.getElementById('chartHoverReadout'),
+        chartContainer: document.getElementById('chartContainer'),
+        evolutionSvg: document.getElementById('evolutionSvg'),
+        crossRateTable: document.getElementById('crossRateTable'),
+        toastBanner: document.getElementById('toastBanner')
+      };
+
+      // =========================================================================
+      // TOAST & CLIPBOARD HELPERS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(message) {
+        if (!els.toastBanner) return;
+        els.toastBanner.textContent = message;
+        els.toastBanner.classList.remove('opacity-0', 'translate-y-2');
+        els.toastBanner.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('opacity-0', 'translate-y-2');
+          els.toastBanner.classList.remove('opacity-100', 'translate-y-0');
+        }, 2000);
+      }
+
+      function copyTextToClipboard(text, label = 'Copied') {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        if (ok) {
+          showToast(`${label}: ${text}`);
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(`${label}: ${text}`)).catch(() => {});
+        }
+      }
+
+      // =========================================================================
+      // THEME HANDLING
+      // =========================================================================
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(THEME_STORAGE_KEY);
+        } catch (_) {}
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = saved ? saved === 'dark' : prefersDark;
+        applyTheme(isDark);
+      }
+
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        if (els.sunIcon && els.moonIcon) {
+          els.sunIcon.classList.toggle('hidden', !isDark);
+          els.moonIcon.classList.toggle('hidden', isDark);
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = !document.documentElement.classList.contains('dark');
+        applyTheme(isDark);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+        } catch (_) {}
+        if (state.historySeries.length > 0) {
+          renderChart();
+        }
+      }
+
+      // =========================================================================
+      // CROSS RATE COMPUTATION
+      // =========================================================================
+      function getCrossRate(fromCode, toCode) {
+        if (fromCode === toCode) return 1;
+        if (!state.usdRates) return NaN;
+        const fromUsd = fromCode === 'USD' ? 1 : state.usdRates[fromCode];
+        const toUsd = toCode === 'USD' ? 1 : state.usdRates[toCode];
+        if (!fromUsd || !toUsd) return NaN;
+        return toUsd / fromUsd;
+      }
+
+      function getTargetCurrencies() {
+        return state.slots.filter((c) => c !== state.baseCurrency);
+      }
+
+      // =========================================================================
+      // SLOT MANAGEMENT
+      // =========================================================================
+      function syncHeaderSlotsUI() {
+        if (els.headerSubtitle) {
+          els.headerSubtitle.textContent = `${state.slots.join(' • ')} Cross-Rates & Trend Analytics`;
+        }
+        const isModified = state.slots.some((code, idx) => code !== DEFAULT_SLOTS[idx]);
+        if (els.resetDefaultsBtn) {
+          els.resetDefaultsBtn.classList.toggle('hidden', !isModified);
+          els.resetDefaultsBtn.classList.toggle('inline-flex', isModified);
+        }
+      }
+
+      function updateSlotCurrency(slotIndex, newCode) {
+        if (!CURRENCY_MAP[newCode]) return;
+        const oldCode = state.slots[slotIndex];
+        if (oldCode === newCode) return;
+
+        // If newCode already exists in another slot, swap them cleanly
+        const existingIdx = state.slots.indexOf(newCode);
+        const nextSlots = [...state.slots];
+        if (existingIdx !== -1) {
+          nextSlots[existingIdx] = oldCode;
+        }
+        nextSlots[slotIndex] = newCode;
+        state.slots = nextSlots;
+        saveSlots(nextSlots);
+
+        if (state.baseCurrency === oldCode) {
+          state.baseCurrency = newCode;
+        }
+        const targets = getTargetCurrencies();
+        if (!targets.includes(state.selectedTargetCurrency)) {
+          state.selectedTargetCurrency = targets[0];
+        }
+
+        syncHeaderSlotsUI();
+        renderBaseSelector();
+        renderConverterCards();
+        renderMatrix();
+        fetchHistoricalRates();
+      }
+
+      function setBaseCurrency(code) {
+        if (!state.slots.includes(code) || state.baseCurrency === code) return;
+        state.baseCurrency = code;
+        const targets = getTargetCurrencies();
+        if (!targets.includes(state.selectedTargetCurrency)) {
+          state.selectedTargetCurrency = targets[0];
+        }
+        renderBaseSelector();
+        renderConverterCards();
+        renderMatrix();
+        fetchHistoricalRates();
+      }
+
+      // =========================================================================
+      // AUTO-REFRESH TIMER & TAB VISIBILITY HANDLING
+      // =========================================================================
+      function formatCountdownMMSS(msRemaining) {
+        const totalSecs = Math.max(0, Math.ceil(msRemaining / 1000));
+        const mins = Math.floor(totalSecs / 60);
+        const secs = totalSecs % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function resetAutoRefreshSchedule(baseTimestamp = Date.now()) {
+        state.lastFetchAttemptAt = baseTimestamp;
+        if (state.autoRefreshMinutes > 0) {
+          state.nextRefreshAt = baseTimestamp + state.autoRefreshMinutes * 60 * 1000;
+        } else {
+          state.nextRefreshAt = null;
+        }
+        updateAutoRefreshBadge();
+      }
+
+      function updateAutoRefreshBadge() {
+        if (!els.autoRefreshBadge) return;
+        const mins = state.autoRefreshMinutes;
+
+        if (mins <= 0) {
+          els.autoRefreshBadge.textContent = 'Off';
+          els.autoRefreshBadge.className =
+            'px-2 py-1 rounded-lg font-mono text-[11px] font-medium bg-slate-200/70 dark:bg-slate-900/60 text-slate-400 dark:text-slate-500 select-none';
+          return;
+        }
+
+        if (state.isTabHidden || document.hidden) {
+          els.autoRefreshBadge.textContent = 'Paused';
+          els.autoRefreshBadge.className =
+            'px-2 py-1 rounded-lg font-mono text-[11px] font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 select-none';
+          return;
+        }
+
+        if (state.isLoading) {
+          els.autoRefreshBadge.textContent = 'Syncing...';
+          els.autoRefreshBadge.className =
+            'px-2 py-1 rounded-lg font-mono text-[11px] font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 select-none';
+          return;
+        }
+
+        const now = Date.now();
+        const remaining = state.nextRefreshAt ? Math.max(0, state.nextRefreshAt - now) : mins * 60 * 1000;
+        els.autoRefreshBadge.textContent = `Next: ${formatCountdownMMSS(remaining)}`;
+        els.autoRefreshBadge.className =
+          'px-2 py-1 rounded-lg font-mono text-[11px] font-medium bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60 select-none';
+      }
+
+      function startAutoRefreshLoop() {
+        if (state.autoRefreshTickId) {
+          clearInterval(state.autoRefreshTickId);
+        }
+        if (els.autoRefreshSelect) {
+          els.autoRefreshSelect.value = String(state.autoRefreshMinutes);
+        }
+        updateAutoRefreshBadge();
+
+        state.autoRefreshTickId = setInterval(() => {
+          if (state.autoRefreshMinutes <= 0) return;
+          if (document.hidden || state.isTabHidden) {
+            updateAutoRefreshBadge();
+            return;
+          }
+          if (state.isLoading) {
+            updateAutoRefreshBadge();
+            return;
+          }
+
+          const now = Date.now();
+          if (state.nextRefreshAt && now >= state.nextRefreshAt) {
+            resetAutoRefreshSchedule(now);
+            fetchExchangeRates(false);
+          } else {
+            updateAutoRefreshBadge();
+          }
+        }, 1000);
+      }
+
+      function handleVisibilityChange() {
+        state.isTabHidden = document.hidden;
+        if (document.hidden) {
+          updateAutoRefreshBadge();
+          return;
+        }
+
+        if (state.autoRefreshMinutes > 0 && !state.isLoading) {
+          const now = Date.now();
+          const intervalMs = state.autoRefreshMinutes * 60 * 1000;
+          const elapsedSinceLastFetch = now - state.lastFetchAttemptAt;
+
+          if (elapsedSinceLastFetch >= intervalMs) {
+            resetAutoRefreshSchedule(now);
+            fetchExchangeRates(false);
+          } else {
+            state.nextRefreshAt = state.lastFetchAttemptAt + intervalMs;
+            updateAutoRefreshBadge();
+          }
+        } else {
+          updateAutoRefreshBadge();
+        }
+      }
+
+      // =========================================================================
+      // LIVE SPOT RATES FETCHING (WITH PRIMARY, SECONDARY & OFFLINE FALLBACK)
+      // =========================================================================
+      async function fetchExchangeRates(isManualRefresh = false) {
+        if (state.isLoading) return;
+        state.isLoading = true;
+        resetAutoRefreshSchedule(Date.now());
+        els.refreshIcon.classList.add('animate-spin');
+        els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+
+        let fetchedRates = null;
+        let usedSource = '';
+        let timestampLabel = '';
+
+        // 1. Primary Public API: open.er-api.com
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.result === 'success' && data.rates) {
+              fetchedRates = { ...data.rates, USD: 1 };
+              usedSource = 'Live: open.er-api.com';
+              timestampLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+          }
+        } catch (_) {
+          // Fall through to secondary feed
+        }
+
+        // 2. Secondary Public API: jsDelivr @fawazahmed0/currency-api
+        if (!fetchedRates) {
+          try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 7000);
+            const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', {
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.usd) {
+                const normalized = { USD: 1 };
+                for (const [k, v] of Object.entries(data.usd)) {
+                  normalized[k.toUpperCase()] = v;
+                }
+                fetchedRates = normalized;
+                usedSource = 'Live: jsDelivr FX Feed';
+                timestampLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              }
+            }
+          } catch (_) {
+            // Fall through to local offline cache
+          }
+        }
+
+        // 3. Offline LocalStorage Cache Fallback
+        if (fetchedRates) {
+          state.usdRates = fetchedRates;
+          state.sourceName = usedSource;
+          state.updatedAt = timestampLabel;
+          try {
+            localStorage.setItem(
+              CACHE_KEY,
+              JSON.stringify({
+                usdRates: fetchedRates,
+                savedAt: Date.now()
+              })
+            );
+          } catch (_) {}
+          els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+          els.sourceLabel.textContent = usedSource;
+          els.updatedLabel.textContent = `Updated ${timestampLabel}`;
+          if (isManualRefresh) {
+            showToast('Exchange rates updated');
+          }
+        } else {
+          let loadedCache = false;
+          try {
+            const cachedRaw = localStorage.getItem(CACHE_KEY);
+            if (cachedRaw) {
+              const cached = JSON.parse(cachedRaw);
+              if (cached && cached.usdRates) {
+                state.usdRates = cached.usdRates;
+                const savedTime = new Date(cached.savedAt).toLocaleString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit'
+                });
+                els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
+                els.sourceLabel.textContent = 'Offline Cached Rates';
+                els.updatedLabel.textContent = `Saved ${savedTime}`;
+                loadedCache = true;
+              }
+            }
+          } catch (_) {}
+
+          if (!loadedCache) {
+            els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
+            els.sourceLabel.textContent = 'Feed unavailable — check connection';
+            els.updatedLabel.textContent = '';
+          }
+        }
+
+        state.isLoading = false;
+        els.refreshIcon.classList.remove('animate-spin');
+        updateAutoRefreshBadge();
+        renderConverterCards();
+        renderMatrix();
+
+        if (state.historySeries && state.historySeries.length > 0) {
+          state.historySeries = appendTodayLivePoint(state.historySeries, state.baseCurrency, state.endDate);
+          renderTrendCards();
+          renderChart();
+        }
+      }
+
+      // =========================================================================
+      // RENDERING: CONVERTER BASE BUTTONS & TARGET RESULT CARDS
+      // =========================================================================
+      function renderBaseSelector() {
+        const baseMeta = getCurrencyMeta(state.baseCurrency);
+        if (els.baseSymbolPrefix) {
+          els.baseSymbolPrefix.textContent = baseMeta.symbol;
+        }
+
+        els.baseSelectorGrid.innerHTML = state.slots
+          .map((code, idx) => {
+            const meta = getCurrencyMeta(code);
+            const active = code === state.baseCurrency;
+            const otherSlots = state.slots.filter((_, i) => i !== idx);
+
+            return `
+              <div class="flex flex-col rounded-xl border p-2 transition-all ${
+                active
+                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-indigo-400'
+              }">
+                <button
+                  type="button"
+                  data-base-code="${code}"
+                  class="base-select-btn flex items-center justify-between w-full text-left font-bold text-sm focus:outline-none"
+                >
+                  <span>${meta.flag} ${code}</span>
+                  ${active ? '<span class="text-[10px] uppercase tracking-wider bg-white/20 px-1.5 py-0.5 rounded">Base</span>' : ''}
+                </button>
+                <div class="mt-1.5 pt-1 border-t ${active ? 'border-white/20' : 'border-slate-200/70 dark:border-slate-700/70'}">
+                  <select
+                    data-slot-index="${idx}"
+                    aria-label="Change slot ${idx + 1} currency"
+                    class="slot-dropdown w-full text-[11px] font-medium bg-transparent cursor-pointer focus:outline-none ${
+                      active ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
+                    }"
+                  >
+                    ${buildCurrencyOptionsHTML(code, otherSlots)}
+                  </select>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderConverterCards() {
+        const targets = getTargetCurrencies();
+        const amount = Number.isFinite(state.amount) && state.amount >= 0 ? state.amount : 0;
+
+        els.converterResultsGrid.innerHTML = targets
+          .map((targetCode) => {
+            const meta = getCurrencyMeta(targetCode);
+            const slotIndex = state.slots.indexOf(targetCode);
+            const otherSlots = state.slots.filter((_, i) => i !== slotIndex);
+            const rate = getCrossRate(state.baseCurrency, targetCode);
+            const converted = Number.isFinite(rate) ? amount * rate : NaN;
+            const inverseRate = Number.isFinite(rate) && rate > 0 ? 1 / rate : NaN;
+
+            const val2 = formatRate(converted, 2);
+            const val4 = formatRate(converted, 4);
+            const unitRateStr = formatRate(rate, 4);
+            const invRateStr = formatRate(inverseRate, 4);
+
+            return `
+              <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 flex flex-col justify-between gap-3 hover:border-indigo-300 dark:hover:border-indigo-700/70 transition-colors">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <select
+                        data-slot-index="${slotIndex}"
+                        aria-label="Swap target currency ${targetCode}"
+                        class="slot-dropdown font-bold text-sm text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-full"
+                      >
+                        ${buildCurrencyOptionsHTML(targetCode, otherSlots)}
+                      </select>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                      ${meta.name}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-copy-value="${Number.isFinite(converted) ? converted.toFixed(4) : ''}"
+                    data-copy-label="${targetCode} amount"
+                    class="copy-btn p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition-colors shrink-0"
+                    title="Copy converted ${targetCode} amount"
+                    aria-label="Copy ${targetCode} amount"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div>
+                  <div class="text-2xl font-mono font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                    ${val2} <span class="text-sm font-sans font-semibold text-slate-500 dark:text-slate-400">${targetCode}</span>
+                  </div>
+                  <div class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                    Exact (4 dec): <span class="font-semibold text-slate-700 dark:text-slate-300">${val4}</span>
+                  </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  <span>1 ${state.baseCurrency} = ${unitRateStr} ${targetCode}</span>
+                  <span>1 ${targetCode} = ${invRateStr}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // =========================================================================
+      // RENDERING: 4x4 CROSS-RATE MATRIX
+      // =========================================================================
+      function renderMatrix() {
+        const headerCols = state.slots
+          .map((colCode, colIdx) => {
+            const otherSlots = state.slots.filter((_, i) => i !== colIdx);
+            return `
+              <th class="p-3 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 font-semibold text-xs text-slate-700 dark:text-slate-200">
+                <select
+                  data-slot-index="${colIdx}"
+                  aria-label="Matrix column ${colIdx + 1} currency"
+                  class="slot-dropdown bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold text-xs text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  ${buildCompactCurrencyOptionsHTML(colCode, otherSlots)}
+                </select>
+              </th>
+            `;
+          })
+          .join('');
+
+        const bodyRows = state.slots
+          .map((rowCode, rowIdx) => {
+            const otherSlots = state.slots.filter((_, i) => i !== rowIdx);
+            const cells = state.slots
+              .map((colCode) => {
+                if (rowCode === colCode) {
+                  return `
+                    <td class="p-3 border-b border-slate-100 dark:border-slate-800/70 bg-slate-100/70 dark:bg-slate-800/40 font-mono text-xs sm:text-sm text-slate-400 dark:text-slate-500 select-none">
+                      1.0000
+                    </td>
+                  `;
+                }
+                const rate = getCrossRate(rowCode, colCode);
+                const decimals = getSmartDecimals(colCode);
+                const formatted = formatRate(rate, decimals);
+                return `
+                  <td class="p-2 border-b border-slate-100 dark:border-slate-800/70">
+                    <button
+                      type="button"
+                      data-copy-value="${Number.isFinite(rate) ? rate.toFixed(4) : ''}"
+                      data-copy-label="1 ${rowCode} → ${colCode}"
+                      class="copy-btn w-full text-left px-2.5 py-2 rounded-lg font-mono text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 transition-colors flex items-center justify-between gap-2 group"
+                      title="Click to copy 1 ${rowCode} = ${formatted} ${colCode}"
+                    >
+                      <span>${formatted}</span>
+                      <span class="opacity-0 group-hover:opacity-100 text-[10px] font-sans font-normal text-indigo-500 transition-opacity">Copy</span>
+                    </button>
+                  </td>
+                `;
+              })
+              .join('');
+
+            return `
+              <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                <th class="p-3 bg-slate-50/90 dark:bg-slate-800/60 border-b border-r border-slate-200/80 dark:border-slate-800 font-semibold text-xs text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-slate-400 dark:text-slate-500 font-mono">1</span>
+                    <select
+                      data-slot-index="${rowIdx}"
+                      aria-label="Matrix row ${rowIdx + 1} currency"
+                      class="slot-dropdown bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold text-xs text-slate-800 dark:text-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      ${buildCompactCurrencyOptionsHTML(rowCode, otherSlots)}
+                    </select>
+                  </div>
+                </th>
+                ${cells}
+              </tr>
+            `;
+          })
+          .join('');
+
+        els.crossRateTable.innerHTML = `
+          <thead>
+            <tr>
+              <th class="p-3 bg-slate-50 dark:bg-slate-800/80 border-b border-r border-slate-200 dark:border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Base \\ Quote
+              </th>
+              ${headerCols}
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+          </tbody>
+        `;
+      }
+
+      // =========================================================================
+      // SMART RANGE PARSER & TIMELINE UI
+      // =========================================================================
+      function parseSmartRangeText(rawText) {
+        const text = rawText.trim().toLowerCase();
+        if (!text) return null;
+
+        const today = new Date();
+        const todayStr = toISODate(today);
+
+        // Relative patterns: "last 45 days", "18 months", "2 weeks", "3 years", "90d", "6m", "2y"
+        const relMatch = text.match(/^(?:last|past)?\s*(\d+)\s*(d|day|days|w|wk|week|weeks|m|mo|month|months|y|yr|year|years)$/);
+        if (relMatch) {
+          const qty = Math.max(1, parseInt(relMatch[1], 10));
+          const unit = relMatch[2];
+          const start = new Date(today);
+          if (unit.startsWith('d')) {
+            start.setDate(today.getDate() - qty);
+          } else if (unit.startsWith('w')) {
+            start.setDate(today.getDate() - qty * 7);
+          } else if (unit.startsWith('m')) {
+            start.setMonth(today.getMonth() - qty);
+          } else if (unit.startsWith('y')) {
+            start.setFullYear(today.getFullYear() - qty);
+          }
+          return { startDate: toISODate(start), endDate: todayStr, preset: null };
+        }
+
+        if (text === 'ytd' || text === 'year to date' || text === 'this year') {
+          return { ...getPresetDates('YTD'), preset: 'YTD' };
+        }
+
+        // Explicit ISO range: "2025-01-01 to 2025-06-30" or "2025-01-01 - 2025-06-30"
+        const isoRangeMatch = text.match(/(\d{4}-\d{2}-\d{2})\s*(?:to|-|–|—)\s*(\d{4}-\d{2}-\d{2})/);
+        if (isoRangeMatch) {
+          return { startDate: isoRangeMatch[1], endDate: isoRangeMatch[2], preset: null };
+        }
+
+        // Month-Year range: "Jan 2025 - Dec 2025" or "March 2024 to October 2024"
+        const monthMap = {
+          jan: 0, january: 0,
+          feb: 1, february: 1,
+          mar: 2, march: 2,
+          apr: 3, april: 3,
+          may: 4,
+          jun: 5, june: 5,
+          jul: 6, july: 6,
+          aug: 7, august: 7,
+          sep: 8, sept: 8, september: 8,
+          oct: 9, october: 9,
+          nov: 10, november: 10,
+          dec: 11, december: 11
+        };
+        const monthRangeMatch = text.match(/([a-z]+)\s+(\d{4})\s*(?:to|-|–|—)\s*([a-z]+)\s+(\d{4})/);
+        if (monthRangeMatch) {
+          const m1 = monthMap[monthRangeMatch[1]];
+          const y1 = parseInt(monthRangeMatch[2], 10);
+          const m2 = monthMap[monthRangeMatch[3]];
+          const y2 = parseInt(monthRangeMatch[4], 10);
+          if (m1 !== undefined && m2 !== undefined) {
+            const start = new Date(y1, m1, 1);
+            const end = new Date(y2, m2 + 1, 0);
+            const clampedEnd = end > today ? today : end;
+            return { startDate: toISODate(start), endDate: toISODate(clampedEnd), preset: null };
+          }
+        }
+
+        return null;
+      }
+
+      function syncTimelineUI() {
+        if (els.startDateInput) els.startDateInput.value = state.startDate;
+        if (els.endDateInput) els.endDateInput.value = state.endDate;
+
+        const startObj = parseISODate(state.startDate);
+        const endObj = parseISODate(state.endDate);
+        const diffDays = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)));
+        if (els.rangeSpanBadge) {
+          els.rangeSpanBadge.textContent = `${diffDays} day${diffDays === 1 ? '' : 's'}`;
+        }
+
+        document.querySelectorAll('.timeline-preset-btn').forEach((btn) => {
+          const isActive = btn.dataset.preset === state.activePreset;
+          btn.className = isActive
+            ? 'timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors'
+            : 'timeline-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors';
+        });
+      }
+
+      // =========================================================================
+      // HISTORICAL RATES FETCHING (FRANKFURTER ECB + JSDELIVR FALLBACK)
+      // =========================================================================
+      function appendTodayLivePoint(series, baseCode, endDateStr) {
+        const todayStr = getTodayISO();
+        if (endDateStr < todayStr || !state.usdRates) return series;
+        const targets = state.slots.filter((c) => c !== baseCode);
+        const liveRates = {};
+        for (const t of targets) {
+          const r = getCrossRate(baseCode, t);
+          if (Number.isFinite(r)) {
+            liveRates[t] = r;
+          }
+        }
+        if (Object.keys(liveRates).length === 0) return series;
+
+        const copy = [...series];
+        const last = copy[copy.length - 1];
+        if (last && last.date === todayStr) {
+          copy[copy.length - 1] = { date: todayStr, rates: { ...last.rates, ...liveRates } };
+        } else {
+          copy.push({ date: todayStr, rates: liveRates });
+        }
+        return copy;
+      }
+
+      async function fetchHistoricalRates() {
+        const base = state.baseCurrency;
+        const targets = getTargetCurrencies();
+        const todayStr = getTodayISO();
+
+        let start = state.startDate;
+        let end = state.endDate;
+        if (end > todayStr) end = todayStr;
+        if (start >= end) {
+          const d = parseISODate(end);
+          d.setDate(d.getDate() - 7);
+          start = toISODate(d);
+          state.startDate = start;
+          state.endDate = end;
+          syncTimelineUI();
+        }
+
+        const allEcbSupported = [base, ...targets].every((c) => getCurrencyMeta(c).ecb);
+        const cacheKey = `${base}|${targets.join(',')}|${start}|${end}`;
+
+        if (state.historyCache.has(cacheKey)) {
+          const cached = state.historyCache.get(cacheKey);
+          state.historySeries = appendTodayLivePoint(cached.series, base, end);
+          state.historySourceLabel = cached.sourceLabel;
+          if (els.historySourceBadge) els.historySourceBadge.textContent = cached.sourceLabel;
+          state.hoveredIndex = null;
+          renderTrendCards();
+          renderChart();
+          return;
+        }
+
+        els.chartTitleSummary.textContent = `Fetching ${base} historical series (${start} → ${end})...`;
+
+        let series = null;
+        let sourceLabel = 'ECB Reference Series (Frankfurter)';
+
+        // 1. Primary Historical API: Frankfurter (ECB daily rates)
+        if (allEcbSupported) {
+          try {
+            const clampedStart = start < EARLIEST_ECB_DATE ? EARLIEST_ECB_DATE : start;
+            const url = `https://api.frankfurter.app/${clampedStart}..${end}?from=${base}&to=${targets.join(',')}`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && data.rates) {
+                const dates = Object.keys(data.rates).sort();
+                if (dates.length > 0) {
+                  series = dates.map((d) => ({
+                    date: d,
+                    rates: data.rates[d]
+                  }));
+                }
+              }
+            }
+          } catch (_) {
+            // Fall through to jsDelivr daily snapshot sampling
+          }
+        }
+
+        // 2. Fallback Historical API: jsDelivr daily date snapshots (@fawazahmed0/currency-api)
+        if (!series || series.length < 2) {
+          try {
+            const clampedStart = start < EARLIEST_JSDELIVR_DATE ? EARLIEST_JSDELIVR_DATE : start;
+            const startObj = parseISODate(clampedStart);
+            const endObj = parseISODate(end);
+            const totalDays = Math.max(1, Math.round((endObj - startObj) / (1000 * 60 * 60 * 24)));
+            const sampleCount = Math.min(24, Math.max(2, totalDays + 1));
+            const sampleDates = [];
+
+            for (let i = 0; i < sampleCount; i++) {
+              const ratio = sampleCount === 1 ? 1 : i / (sampleCount - 1);
+              const d = new Date(startObj.getTime() + ratio * (endObj.getTime() - startObj.getTime()));
+              const iso = toISODate(d);
+              if (!sampleDates.includes(iso)) {
+                sampleDates.push(iso);
+              }
+            }
+
+            const lowerBase = base.toLowerCase();
+            const snapshots = await Promise.all(
+              sampleDates.map(async (iso) => {
+                try {
+                  const res = await fetch(
+                    `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${iso}/v1/currencies/${lowerBase}.json`
+                  );
+                  if (!res.ok) return null;
+                  const json = await res.json();
+                  if (!json || !json[lowerBase]) return null;
+                  const dayRates = {};
+                  for (const t of targets) {
+                    const val = json[lowerBase][t.toLowerCase()];
+                    if (Number.isFinite(val)) dayRates[t] = val;
+                  }
+                  return Object.keys(dayRates).length > 0 ? { date: iso, rates: dayRates } : null;
+                } catch (_) {
+                  return null;
+                }
+              })
+            );
+
+            const validSnapshots = snapshots.filter(Boolean);
+            if (validSnapshots.length >= 2) {
+              series = validSnapshots;
+              sourceLabel = 'jsDelivr Daily Snapshots';
+            }
+          } catch (_) {
+            // Handled below
+          }
+        }
+
+        if (series && series.length > 0) {
+          state.historyCache.set(cacheKey, { series, sourceLabel });
+          state.historySeries = appendTodayLivePoint(series, base, end);
+          state.historySourceLabel = sourceLabel;
+          if (els.historySourceBadge) els.historySourceBadge.textContent = sourceLabel;
+        } else {
+          state.historySeries = [];
+          els.chartTitleSummary.textContent = 'Historical data unavailable for this date range.';
+        }
+
+        state.hoveredIndex = null;
+        renderTrendCards();
+        renderChart();
+      }
+
+      // =========================================================================
+      // QUICK-GLANCE TREND ASSESSMENT CARDS
+      // =========================================================================
+      function classifyTrend(pctChange) {
+        if (pctChange >= 3.0) {
+          return {
+            label: 'Strong Uptrend',
+            badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300',
+            textClass: 'text-emerald-600 dark:text-emerald-400',
+            arrowDeg: -45
+          };
+        }
+        if (pctChange >= 0.4) {
+          return {
+            label: 'Moderate Gain',
+            badgeClass: 'bg-teal-100 text-teal-800 dark:bg-teal-950/80 dark:text-teal-300',
+            textClass: 'text-teal-600 dark:text-teal-400',
+            arrowDeg: -22
+          };
+        }
+        if (pctChange > -0.4) {
+          return {
+            label: 'Sideways / Stable',
+            badgeClass: 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+            textClass: 'text-slate-600 dark:text-slate-300',
+            arrowDeg: 0
+          };
+        }
+        if (pctChange > -3.0) {
+          return {
+            label: 'Moderate Pullback',
+            badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
+            textClass: 'text-amber-600 dark:text-amber-400',
+            arrowDeg: 22
+          };
+        }
+        return {
+          label: 'Sharp Decline',
+          badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300',
+          textClass: 'text-rose-600 dark:text-rose-400',
+          arrowDeg: 45
+        };
+      }
+
+      function renderTrendCards() {
+        const targets = getTargetCurrencies();
+        const series = state.historySeries;
+
+        if (!series || series.length < 2) {
+          els.trendCardsGrid.innerHTML = targets
+            .map(
+              (t) => `
+              <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 p-4 text-xs text-slate-400">
+                Waiting for ${state.baseCurrency}/${t} historical points...
+              </div>
+            `
+            )
+            .join('');
+          return;
+        }
+
+        els.trendCardsGrid.innerHTML = targets
+          .map((targetCode, idx) => {
+            const values = series
+              .map((pt) => pt.rates[targetCode])
+              .filter((v) => Number.isFinite(v));
+
+            if (values.length < 2) {
+              return `
+                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 text-xs text-slate-400">
+                  No historical series for ${state.baseCurrency}/${targetCode}
+                </div>
+              `;
+            }
+
+            const firstVal = values[0];
+            const lastVal = values[values.length - 1];
+            const minVal = Math.min(...values);
+            const maxVal = Math.max(...values);
+            const delta = lastVal - firstVal;
+            const pctChange = firstVal !== 0 ? (delta / firstVal) * 100 : 0;
+            const trend = classifyTrend(pctChange);
+            const decimals = getSmartDecimals(targetCode);
+            const rangePosPct = maxVal > minVal ? ((lastVal - minVal) / (maxVal - minVal)) * 100 : 50;
+            const sign = pctChange > 0 ? '+' : '';
+            const deltaSign = delta > 0 ? '+' : '';
+            const colorSpec = SERIES_COLORS[idx % SERIES_COLORS.length];
+
+            return `
+              <div
+                data-pair-code="${targetCode}"
+                class="trend-card cursor-pointer rounded-2xl border ${
+                  state.chartMode === 'single' && state.selectedTargetCurrency === targetCode
+                    ? 'border-indigo-500 ring-1 ring-indigo-500/40'
+                    : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                } bg-white dark:bg-slate-900/90 p-4 space-y-3 transition-all"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${colorSpec.badgeBg}"></span>
+                    <span class="font-bold text-sm text-slate-900 dark:text-white">
+                      ${state.baseCurrency} &rarr; ${targetCode}
+                    </span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${trend.badgeClass}">
+                    ${trend.label}
+                  </span>
+                </div>
+
+                <!-- Big Arrow + Percentage Change -->
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center ${trend.textClass}">
+                      <svg
+                        class="w-6 h-6 transition-transform duration-300"
+                        style="transform: rotate(${trend.arrowDeg}deg);"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        viewBox="0 0 24 24"
+                      >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="text-xl font-mono font-bold ${trend.textClass}">
+                        ${sign}${pctChange.toFixed(2)}%
+                      </div>
+                      <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        ${deltaSign}${formatRate(delta, decimals)} ${targetCode}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="text-right font-mono text-xs">
+                    <div class="text-slate-400 dark:text-slate-500">Start: ${formatRate(firstVal, decimals)}</div>
+                    <div class="font-semibold text-slate-800 dark:text-slate-200">End: ${formatRate(lastVal, decimals)}</div>
+                  </div>
+                </div>
+
+                <!-- Period Low / High Range Bar -->
+                <div class="space-y-1 pt-1">
+                  <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 relative overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                      style="width: ${Math.max(6, Math.min(100, rangePosPct))}%;"
+                    ></div>
+                  </div>
+                  <div class="flex justify-between text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                    <span>Low: ${formatRate(minVal, decimals)}</span>
+                    <span>High: ${formatRate(maxVal, decimals)}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // =========================================================================
+      // INTERACTIVE SVG EVOLUTION CHART
+      // =========================================================================
+      function renderChart() {
+        const targets = getTargetCurrencies();
+        if (!targets.includes(state.selectedTargetCurrency)) {
+          state.selectedTargetCurrency = targets[0];
+        }
+
+        // Render pair selector tabs
+        els.chartPairTabs.innerHTML = targets
+          .map((t, idx) => {
+            const active = state.chartMode === 'single' && state.selectedTargetCurrency === t;
+            const colorSpec = SERIES_COLORS[idx % SERIES_COLORS.length];
+            return `
+              <button
+                type="button"
+                data-chart-pair="${t}"
+                class="chart-pair-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  active
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                }"
+              >
+                <span class="w-2 h-2 rounded-full ${active ? 'bg-white' : colorSpec.badgeBg}"></span>
+                <span>${state.baseCurrency}/${t}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        // Sync mode buttons
+        els.chartModeSingleBtn.className =
+          state.chartMode === 'single'
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+
+        els.chartModeCompareBtn.className =
+          state.chartMode === 'compare'
+            ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+
+        const series = state.historySeries;
+        if (!series || series.length < 2) {
+          els.evolutionSvg.innerHTML = '';
+          return;
+        }
+
+        const width = Math.max(320, els.chartContainer.clientWidth || 720);
+        const height = Math.max(220, els.chartContainer.clientHeight || 260);
+        const padLeft = 58;
+        const padRight = 18;
+        const padTop = 18;
+        const padBottom = 28;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+        const isDark = document.documentElement.classList.contains('dark');
+        const gridColor = isDark ? '#1e293b' : '#e2e8f0';
+        const axisTextColor = isDark ? '#94a3b8' : '#64748b';
+
+        els.evolutionSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+        if (state.chartMode === 'single') {
+          const target = state.selectedTargetCurrency;
+          const targetIdx = Math.max(0, targets.indexOf(target));
+          const colorSpec = SERIES_COLORS[targetIdx % SERIES_COLORS.length];
+          const points = series
+            .map((pt) => ({ date: pt.date, value: pt.rates[target] }))
+            .filter((p) => Number.isFinite(p.value));
+
+          if (points.length < 2) {
+            els.evolutionSvg.innerHTML = '';
+            return;
+          }
+
+          const decimals = getSmartDecimals(target);
+          const vals = points.map((p) => p.value);
+          const minVal = Math.min(...vals);
+          const maxVal = Math.max(...vals);
+          const span = maxVal - minVal || minVal * 0.01 || 0.0001;
+          const yMin = minVal - span * 0.1;
+          const yMax = maxVal + span * 0.1;
+
+          const getX = (i) => padLeft + (i / (points.length - 1)) * plotW;
+          const getY = (v) => padTop + ((yMax - v) / (yMax - yMin)) * plotH;
+
+          const baselineY = getY(points[0].value);
+          const coords = points.map((p, i) => ({ x: getX(i), y: getY(p.value), ...p }));
+          const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+          const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padTop + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} Z`;
+
+          // Y-axis ticks (4 steps)
+          let yTicksSvg = '';
+          for (let step = 0; step <= 4; step++) {
+            const val = yMin + (step / 4) * (yMax - yMin);
+            const y = getY(val);
+            yTicksSvg += `
+              <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" />
+              <text x="${padLeft - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${axisTextColor}" font-size="10" font-family="ui-monospace, monospace">
+                ${formatRate(val, decimals)}
+              </text>
+            `;
+          }
+
+          // X-axis date ticks (start, mid, end)
+          const xIndices = [0, Math.floor((points.length - 1) / 2), points.length - 1];
+          const xTicksSvg = xIndices
+            .map((idx, posIdx) => {
+              const anchor = posIdx === 0 ? 'start' : posIdx === 2 ? 'end' : 'middle';
+              return `
+                <text x="${coords[idx].x.toFixed(1)}" y="${height - 6}" text-anchor="${anchor}" fill="${axisTextColor}" font-size="10" font-family="ui-monospace, monospace">
+                  ${points[idx].date}
+                </text>
+              `;
+            })
+            .join('');
+
+          // Hover crosshair
+          let hoverSvg = '';
+          const hIdx = state.hoveredIndex !== null ? Math.min(coords.length - 1, Math.max(0, state.hoveredIndex)) : coords.length - 1;
+          const activePt = coords[hIdx];
+          const pctFromStart = ((activePt.value - points[0].value) / points[0].value) * 100;
+          const sign = pctFromStart > 0 ? '+' : '';
+
+          els.chartTitleSummary.textContent = `1 ${state.baseCurrency} → ${target} (${points[0].date} to ${points[points.length - 1].date})`;
+          els.chartHoverReadout.innerHTML = `<span class="font-semibold">${activePt.date}</span>: 1 ${state.baseCurrency} = <span class="font-bold text-indigo-600 dark:text-indigo-400">${formatRate(activePt.value, decimals)} ${target}</span> (${sign}${pctFromStart.toFixed(2)}%)`;
+
+          if (state.hoveredIndex !== null) {
+            hoverSvg = `
+              <line x1="${activePt.x.toFixed(1)}" y1="${padTop}" x2="${activePt.x.toFixed(1)}" y2="${padTop + plotH}" stroke="${colorSpec.stroke}" stroke-width="1.2" stroke-dasharray="3,3" />
+              <circle cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="4.5" fill="${colorSpec.stroke}" stroke="#ffffff" stroke-width="2" />
+            `;
+          }
+
+          els.evolutionSvg.innerHTML = `
+            ${yTicksSvg}
+            ${xTicksSvg}
+            <line x1="${padLeft}" y1="${baselineY.toFixed(1)}" x2="${width - padRight}" y2="${baselineY.toFixed(1)}" stroke="${axisTextColor}" stroke-width="1" stroke-dasharray="4,4" opacity="0.65" />
+            <path d="${areaPath}" fill="${colorSpec.fill}" />
+            <path d="${linePath}" fill="none" stroke="${colorSpec.stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="${coords[coords.length - 1].x.toFixed(1)}" cy="${coords[coords.length - 1].y.toFixed(1)}" r="3.5" fill="${colorSpec.stroke}" />
+            ${hoverSvg}
+          `;
+        } else {
+          // Compare All (% Change from Start)
+          const normalizedSeries = targets.map((t, idx) => {
+            const firstPt = series.find((s) => Number.isFinite(s.rates[t]));
+            const baseVal = firstPt ? firstPt.rates[t] : NaN;
+            const pts = series.map((s) => {
+              const v = s.rates[t];
+              const pct = Number.isFinite(v) && Number.isFinite(baseVal) && baseVal !== 0 ? ((v - baseVal) / baseVal) * 100 : null;
+              return { date: s.date, pct, raw: v };
+            });
+            return { code: t, color: SERIES_COLORS[idx % SERIES_COLORS.length], pts };
+          });
+
+          const allPcts = normalizedSeries.flatMap((s) => s.pts.map((p) => p.pct).filter((v) => v !== null));
+          if (allPcts.length === 0) {
+            els.evolutionSvg.innerHTML = '';
+            return;
+          }
+
+          const minPct = Math.min(0, ...allPcts);
+          const maxPct = Math.max(0, ...allPcts);
+          const span = maxPct - minPct || 1;
+          const yMin = minPct - span * 0.12;
+          const yMax = maxPct + span * 0.12;
+
+          const getX = (i) => padLeft + (i / (series.length - 1)) * plotW;
+          const getY = (pct) => padTop + ((yMax - pct) / (yMax - yMin)) * plotH;
+
+          let yTicksSvg = '';
+          for (let step = 0; step <= 4; step++) {
+            const val = yMin + (step / 4) * (yMax - yMin);
+            const y = getY(val);
+            const sign = val > 0 ? '+' : '';
+            yTicksSvg += `
+              <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" stroke="${gridColor}" stroke-width="1" />
+              <text x="${padLeft - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${axisTextColor}" font-size="10" font-family="ui-monospace, monospace">
+                ${sign}${val.toFixed(2)}%
+              </text>
+            `;
+          }
+
+          const zeroY = getY(0);
+          const xIndices = [0, Math.floor((series.length - 1) / 2), series.length - 1];
+          const xTicksSvg = xIndices
+            .map((idx, posIdx) => {
+              const anchor = posIdx === 0 ? 'start' : posIdx === 2 ? 'end' : 'middle';
+              return `
+                <text x="${getX(idx).toFixed(1)}" y="${height - 6}" text-anchor="${anchor}" fill="${axisTextColor}" font-size="10" font-family="ui-monospace, monospace">
+                  ${series[idx].date}
+                </text>
+              `;
+            })
+            .join('');
+
+          const linesSvg = normalizedSeries
+            .map((s) => {
+              let path = '';
+              s.pts.forEach((p, i) => {
+                if (p.pct === null) return;
+                const cmd = path === '' ? 'M' : 'L';
+                path += `${cmd}${getX(i).toFixed(1)},${getY(p.pct).toFixed(1)} `;
+              });
+              return `<path d="${path.trim()}" fill="none" stroke="${s.color.stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />`;
+            })
+            .join('');
+
+          const hIdx = state.hoveredIndex !== null ? Math.min(series.length - 1, Math.max(0, state.hoveredIndex)) : series.length - 1;
+          const summaryBits = normalizedSeries
+            .map((s) => {
+              const pt = s.pts[hIdx];
+              if (!pt || pt.pct === null) return '';
+              const sign = pt.pct > 0 ? '+' : '';
+              return `<span style="color:${s.color.stroke}" class="font-bold">${s.code} ${sign}${pt.pct.toFixed(2)}%</span>`;
+            })
+            .filter(Boolean)
+            .join(' &bull; ');
+
+          els.chartTitleSummary.textContent = `Normalized % performance from ${state.baseCurrency} (${series[0].date} → ${series[series.length - 1].date})`;
+          els.chartHoverReadout.innerHTML = `<span class="font-semibold">${series[hIdx].date}</span>: ${summaryBits}`;
+
+          let hoverSvg = '';
+          if (state.hoveredIndex !== null) {
+            const hx = getX(hIdx);
+            const dots = normalizedSeries
+              .map((s) => {
+                const pt = s.pts[hIdx];
+                if (!pt || pt.pct === null) return '';
+                return `<circle cx="${hx.toFixed(1)}" cy="${getY(pt.pct).toFixed(1)}" r="4" fill="${s.color.stroke}" stroke="#ffffff" stroke-width="1.5" />`;
+              })
+              .join('');
+            hoverSvg = `
+              <line x1="${hx.toFixed(1)}" y1="${padTop}" x2="${hx.toFixed(1)}" y2="${padTop + plotH}" stroke="${axisTextColor}" stroke-width="1.2" stroke-dasharray="3,3" />
+              ${dots}
+            `;
+          }
+
+          els.evolutionSvg.innerHTML = `
+            ${yTicksSvg}
+            ${xTicksSvg}
+            <line x1="${padLeft}" y1="${zeroY.toFixed(1)}" x2="${width - padRight}" y2="${zeroY.toFixed(1)}" stroke="${axisTextColor}" stroke-width="1.2" stroke-dasharray="4,4" />
+            ${linesSvg}
+            ${hoverSvg}
+          `;
+        }
+      }
+
+      function handleChartPointerMove(clientX) {
+        if (!state.historySeries || state.historySeries.length < 2) return;
+        const rect = els.chartContainer.getBoundingClientRect();
+        const padLeft = 58;
+        const padRight = 18;
+        const plotW = Math.max(1, rect.width - padLeft - padRight);
+        const relX = clientX - rect.left - padLeft;
+        const ratio = Math.max(0, Math.min(1, relX / plotW));
+        const idx = Math.round(ratio * (state.historySeries.length - 1));
+        if (state.hoveredIndex !== idx) {
+          state.hoveredIndex = idx;
+          renderChart();
+        }
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS
+      // =========================================================================
+      function bindEvents() {
+        els.themeToggle.addEventListener('click', toggleTheme);
+        els.refreshBtn.addEventListener('click', () => fetchExchangeRates(true));
+
+        els.autoRefreshSelect.addEventListener('change', (e) => {
+          const mins = Number(e.target.value);
+          if (!VALID_REFRESH_INTERVALS.includes(mins)) return;
+          state.autoRefreshMinutes = mins;
+          saveAutoRefreshMinutes(mins);
+          resetAutoRefreshSchedule(Date.now());
+          showToast(mins === 0 ? 'Auto-refresh turned off' : `Auto-refresh set to every ${mins}m`);
+        });
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        els.resetDefaultsBtn.addEventListener('click', () => {
+          state.slots = [...DEFAULT_SLOTS];
+          saveSlots(state.slots);
+          state.baseCurrency = DEFAULT_SLOTS[0];
+          state.selectedTargetCurrency = DEFAULT_SLOTS[1];
+          syncHeaderSlotsUI();
+          renderBaseSelector();
+          renderConverterCards();
+          renderMatrix();
+          fetchHistoricalRates();
+          showToast('Restored USD, EUR, CHF, RON');
+        });
+
+        // Amount input & presets
+        els.amountInput.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          state.amount = Number.isFinite(val) && val >= 0 ? val : 0;
+          renderConverterCards();
+        });
+
+        document.querySelectorAll('.preset-amount-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const amt = Number(btn.dataset.amount);
+            state.amount = amt;
+            els.amountInput.value = String(amt);
+            document.querySelectorAll('.preset-amount-btn').forEach((b) => {
+              const active = Number(b.dataset.amount) === amt;
+              b.className = active
+                ? 'preset-amount-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition-colors'
+                : 'preset-amount-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 transition-colors';
+            });
+            renderConverterCards();
+          });
+        });
+
+        // Delegated clicks for base buttons, copy buttons, trend cards, and chart tabs
+        document.addEventListener('click', (e) => {
+          const baseBtn = e.target.closest('.base-select-btn');
+          if (baseBtn) {
+            setBaseCurrency(baseBtn.dataset.baseCode);
+            return;
+          }
+
+          const copyBtn = e.target.closest('.copy-btn');
+          if (copyBtn) {
+            const val = copyBtn.dataset.copyValue;
+            const label = copyBtn.dataset.copyLabel || 'Copied';
+            if (val) copyTextToClipboard(val, label);
+            return;
+          }
+
+          const trendCard = e.target.closest('.trend-card');
+          if (trendCard) {
+            const pairCode = trendCard.dataset.pairCode;
+            if (pairCode) {
+              state.chartMode = 'single';
+              state.selectedTargetCurrency = pairCode;
+              renderTrendCards();
+              renderChart();
+            }
+            return;
+          }
+
+          const pairTab = e.target.closest('.chart-pair-tab');
+          if (pairTab) {
+            state.chartMode = 'single';
+            state.selectedTargetCurrency = pairTab.dataset.chartPair;
+            renderTrendCards();
+            renderChart();
+          }
+        });
+
+        // Delegated change events for all currency slot dropdowns
+        document.addEventListener('change', (e) => {
+          const dropdown = e.target.closest('.slot-dropdown');
+          if (dropdown) {
+            const slotIdx = Number(dropdown.dataset.slotIndex);
+            updateSlotCurrency(slotIdx, dropdown.value);
+          }
+        });
+
+        // Timeline preset buttons
+        document.querySelectorAll('.timeline-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = btn.dataset.preset;
+            const range = getPresetDates(preset);
+            state.activePreset = preset;
+            state.startDate = range.startDate;
+            state.endDate = range.endDate;
+            syncTimelineUI();
+            fetchHistoricalRates();
+          });
+        });
+
+        // Manual calendar pickers
+        els.startDateInput.addEventListener('change', () => {
+          if (els.startDateInput.value) {
+            state.activePreset = null;
+            state.startDate = els.startDateInput.value;
+            syncTimelineUI();
+            fetchHistoricalRates();
+          }
+        });
+
+        els.endDateInput.addEventListener('change', () => {
+          if (els.endDateInput.value) {
+            state.activePreset = null;
+            state.endDate = els.endDateInput.value;
+            syncTimelineUI();
+            fetchHistoricalRates();
+          }
+        });
+
+        // Smart range text input
+        const applySmartRange = () => {
+          const parsed = parseSmartRangeText(els.smartRangeInput.value);
+          if (!parsed) {
+            showToast('Try e.g. "last 45 days", "18 months", or "Jan 2025 - Dec 2025"');
+            return;
+          }
+          state.activePreset = parsed.preset;
+          state.startDate = parsed.startDate;
+          state.endDate = parsed.endDate;
+          syncTimelineUI();
+          fetchHistoricalRates();
+          showToast(`Applied range: ${parsed.startDate} → ${parsed.endDate}`);
+        };
+
+        els.applySmartRangeBtn.addEventListener('click', applySmartRange);
+        els.smartRangeInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applySmartRange();
+          }
+        });
+
+        // Chart mode toggle buttons
+        els.chartModeSingleBtn.addEventListener('click', () => {
+          state.chartMode = 'single';
+          renderTrendCards();
+          renderChart();
+        });
+
+        els.chartModeCompareBtn.addEventListener('click', () => {
+          state.chartMode = 'compare';
+          renderTrendCards();
+          renderChart();
+        });
+
+        // Mouse & touch scrubbing on chart
+        els.chartContainer.addEventListener('mousemove', (e) => handleChartPointerMove(e.clientX));
+        els.chartContainer.addEventListener('mouseleave', () => {
+          state.hoveredIndex = null;
+          renderChart();
+        });
+        els.chartContainer.addEventListener(
+          'touchmove',
+          (e) => {
+            if (e.touches && e.touches.length > 0) {
+              handleChartPointerMove(e.touches[0].clientX);
+            }
+          },
+          { passive: true }
+        );
+        els.chartContainer.addEventListener('touchend', () => {
+          state.hoveredIndex = null;
+          renderChart();
+        });
+
+        window.addEventListener('resize', () => {
+          if (state.historySeries.length > 0) {
+            renderChart();
+          }
+        });
+      }
+
+      // =========================================================================
+      // BOOT SEQUENCE
+      // =========================================================================
+      initTheme();
+      syncHeaderSlotsUI();
+      syncTimelineUI();
+      renderBaseSelector();
+      renderConverterCards();
+      renderTrendCards();
+      renderChart();
+      renderMatrix();
+      bindEvents();
+      startAutoRefreshLoop();
+      fetchExchangeRates(false);
+      fetchHistoricalRates();
+    })();
+  </script>
+</body>
+</html>
