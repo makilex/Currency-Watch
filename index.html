@@ -27,7 +27,6 @@
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    /* Custom scrollbar for horizontal matrix on small screens */
     .matrix-scroll::-webkit-scrollbar {
       height: 6px;
     }
@@ -38,7 +37,6 @@
       background: rgba(148, 163, 184, 0.4);
       border-radius: 9999px;
     }
-    /* Remove default spinner from number inputs */
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -82,8 +80,18 @@
           </div>
         </div>
 
-        <!-- Actions: Reset Defaults, Auto-Refresh, Refresh & Theme Toggle -->
+        <!-- Actions: Intraday API Key, Reset Defaults, Auto-Refresh, Refresh & Theme Toggle -->
         <div class="flex items-center gap-2 flex-wrap justify-start lg:justify-end">
+          <button
+            id="apiKeyBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            title="Configure free Twelve Data API key for direct intraday FX bars"
+          >
+            <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span id="apiKeyBtnLabel">Intraday Feed Key</span>
+          </button>
+
           <button
             id="resetDefaultsBtn"
             type="button"
@@ -143,15 +151,50 @@
             aria-label="Toggle color theme"
             title="Switch Light / Dark theme"
           >
-            <!-- Sun Icon (shown in dark mode) -->
             <svg id="sunIcon" class="w-5 h-5 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
             </svg>
-            <!-- Moon Icon (shown in light mode) -->
             <svg id="moonIcon" class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
             </svg>
           </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Intraday API Key Bar (Twelve Data Free Tier) -->
+      <div id="apiKeyPanel" class="hidden mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3.5">
+          <div class="space-y-0.5 text-xs">
+            <div class="font-semibold text-slate-800 dark:text-slate-100">
+              Direct Intraday FX Data (Twelve Data — Free 800 calls/day)
+            </div>
+            <p class="text-slate-500 dark:text-slate-400">
+              Enter a free API key from <a href="https://twelvedata.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline font-medium">twelvedata.com</a> to stream genuine 15-minute &amp; hourly intraday FX bars directly in your browser without CORS proxies. Saved only in your browser, never in GitHub.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              id="twelveDataKeyInput"
+              type="password"
+              autocomplete="off"
+              placeholder="Paste Twelve Data API key..."
+              class="w-56 sm:w-64 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="saveApiKeyBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+            >
+              Save
+            </button>
+            <button
+              id="clearApiKeyBtn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+            >
+              Clear
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -237,7 +280,7 @@
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Track percentage performance, directional momentum, and daily progression over any preset or custom date window.
+            Track percentage performance, directional momentum, and intraday/daily progression over any preset or custom window.
           </p>
         </div>
 
@@ -291,7 +334,7 @@
             <input
               id="smartRangeInput"
               type="text"
-              placeholder='Try "last 45 days", "18 months", "2 weeks", or "Jan 2025 - Dec 2025"'
+              placeholder='Try "1d", "last 45 days", "18 months", or "Jan 2025 - Dec 2025"'
               class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <button
@@ -343,7 +386,7 @@
             Loading historical trajectory...
           </div>
           <div id="chartHoverReadout" class="font-mono text-slate-600 dark:text-slate-300">
-            Hover or touch chart to inspect daily values
+            Hover or touch chart to inspect values
           </div>
         </div>
 
@@ -380,7 +423,7 @@
     <!-- Footer Disclaimer -->
     <footer class="text-center text-xs text-slate-400 dark:text-slate-500 pb-4 space-y-1">
       <p>
-        Spot rates sourced from open.er-api.com with automatic fallback to jsDelivr (@fawazahmed0/currency-api). Historical daily series sourced from ECB via Frankfurter with jsDelivr archive fallback.
+        Live spot rates sourced from open.er-api.com &amp; jsDelivr FX Feed. Daily historical series sourced from ECB via Frankfurter. Intraday series powered by Twelve Data (with multi-relay market fallback).
       </p>
       <p>
         Informational reference rates only — verify bank spreads before executing transfers.
@@ -448,7 +491,7 @@
       const SLOTS_STORAGE_KEY = 'currency_watch_slots_v4';
       const BASE_STORAGE_KEY = 'currency_watch_base_v1';
       const THEME_STORAGE_KEY = 'currency_watch_theme_v1';
-      const CACHE_KEY = 'currency_watch_cached_rates_v4';
+      const TWELVEDATA_KEY_STORAGE = 'currency_watch_twelvedata_key_v1';
       const AUTO_REFRESH_STORAGE_KEY = 'currency_watch_autorefresh_mins_v1';
       const VALID_REFRESH_INTERVALS = [0, 5, 15, 60];
       const EARLIEST_ECB_DATE = '1999-01-04';
@@ -462,7 +505,7 @@
       ];
 
       // =========================================================================
-      // STORAGE & DATE HELPERS
+      // PREFERENCES & DATE HELPERS
       // =========================================================================
       function getCurrencyMeta(code) {
         return CURRENCY_MAP[code] || { code, name: code, symbol: code, flag: '🌐', ecb: false };
@@ -478,38 +521,43 @@
               if (unique.size === 4) return parsed;
             }
           }
-        } catch (_) {
-          // Ignore storage errors
-        }
+        } catch (_) {}
         return [...DEFAULT_SLOTS];
       }
 
       function saveSlots(slots) {
         try {
           localStorage.setItem(SLOTS_STORAGE_KEY, JSON.stringify(slots));
-        } catch (_) {
-          // Ignore quota errors
-        }
+        } catch (_) {}
       }
 
       function loadSavedBaseCurrency() {
         try {
           const raw = localStorage.getItem(BASE_STORAGE_KEY);
-          if (raw && CURRENCY_MAP[raw]) {
-            return raw;
-          }
-        } catch (_) {
-          // Ignore storage errors
-        }
+          if (raw && CURRENCY_MAP[raw]) return raw;
+        } catch (_) {}
         return DEFAULT_BASE_CURRENCY;
       }
 
       function saveBaseCurrency(code) {
         try {
           localStorage.setItem(BASE_STORAGE_KEY, code);
+        } catch (_) {}
+      }
+
+      function loadTwelveDataKey() {
+        try {
+          return (localStorage.getItem(TWELVEDATA_KEY_STORAGE) || '').trim();
         } catch (_) {
-          // Ignore quota errors
+          return '';
         }
+      }
+
+      function saveTwelveDataKey(key) {
+        try {
+          if (key) localStorage.setItem(TWELVEDATA_KEY_STORAGE, key.trim());
+          else localStorage.removeItem(TWELVEDATA_KEY_STORAGE);
+        } catch (_) {}
       }
 
       function formatPullTimestamp(dateInput) {
@@ -532,22 +580,16 @@
           const raw = localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
           if (raw !== null) {
             const parsed = Number(raw);
-            if (VALID_REFRESH_INTERVALS.includes(parsed)) {
-              return parsed;
-            }
+            if (VALID_REFRESH_INTERVALS.includes(parsed)) return parsed;
           }
-        } catch (_) {
-          // Ignore storage errors
-        }
+        } catch (_) {}
         return 15;
       }
 
       function saveAutoRefreshMinutes(mins) {
         try {
           localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, String(mins));
-        } catch (_) {
-          // Ignore quota errors
-        }
+        } catch (_) {}
       }
 
       function toISODate(dateObj) {
@@ -680,6 +722,7 @@
         updatedAt: null,
         pulledAtDate: null,
         isLoading: false,
+        twelveDataApiKey: loadTwelveDataKey(),
         // Auto-Refresh State
         autoRefreshMinutes: initialAutoRefreshMins,
         lastFetchAttemptAt: Date.now(),
@@ -693,7 +736,7 @@
         historySeries: [],
         historySourceLabel: 'ECB Reference Series',
         historyCache: new Map(),
-        chartMode: 'single', // 'single' | 'compare'
+        chartMode: 'single',
         selectedTargetCurrency: initialTargets[0] || initialSlots[0],
         hoveredIndex: null
       };
@@ -703,6 +746,13 @@
       // =========================================================================
       const els = {
         headerSubtitle: document.getElementById('headerSubtitle'),
+        apiKeyBtn: document.getElementById('apiKeyBtn'),
+        apiKeyDot: document.getElementById('apiKeyDot'),
+        apiKeyBtnLabel: document.getElementById('apiKeyBtnLabel'),
+        apiKeyPanel: document.getElementById('apiKeyPanel'),
+        twelveDataKeyInput: document.getElementById('twelveDataKeyInput'),
+        saveApiKeyBtn: document.getElementById('saveApiKeyBtn'),
+        clearApiKeyBtn: document.getElementById('clearApiKeyBtn'),
         resetDefaultsBtn: document.getElementById('resetDefaultsBtn'),
         autoRefreshSelect: document.getElementById('autoRefreshSelect'),
         autoRefreshBadge: document.getElementById('autoRefreshBadge'),
@@ -737,8 +787,23 @@
       };
 
       // =========================================================================
-      // SLOT & BASE CURRENCY MANAGEMENT
+      // API KEY & SLOT MANAGEMENT
       // =========================================================================
+      function syncApiKeyUI() {
+        const hasKey = Boolean(state.twelveDataApiKey);
+        if (els.apiKeyDot) {
+          els.apiKeyDot.className = hasKey
+            ? 'w-2 h-2 rounded-full bg-emerald-500 shrink-0'
+            : 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        }
+        if (els.apiKeyBtnLabel) {
+          els.apiKeyBtnLabel.textContent = hasKey ? 'Intraday Key: Active' : 'Intraday Feed Key';
+        }
+        if (els.twelveDataKeyInput && hasKey) {
+          els.twelveDataKeyInput.value = state.twelveDataApiKey;
+        }
+      }
+
       function syncHeaderSlotsUI() {
         if (els.headerSubtitle) {
           els.headerSubtitle.textContent = `${state.slots.join(' • ')} Cross-Rates & Trend Analytics`;
@@ -757,7 +822,6 @@
         const oldCode = state.slots[slotIndex];
         if (oldCode === newCode) return;
 
-        // If newCode already exists in another slot, swap them cleanly
         const existingIdx = state.slots.indexOf(newCode);
         const nextSlots = [...state.slots];
         if (existingIdx !== -1) {
@@ -922,7 +986,7 @@
       }
 
       // =========================================================================
-      // LIVE SPOT RATES FETCHING (WITH PRIMARY, SECONDARY & OFFLINE FALLBACK)
+      // LIVE SPOT RATES FETCHING (NO LOCALSTORAGE RATE CACHING)
       // =========================================================================
       async function fetchExchangeRates(isManualRefresh = false) {
         if (state.isLoading) return;
@@ -935,11 +999,14 @@
         let usedSource = '';
         let timestampLabel = '';
 
-        // 1. Primary Public API: open.er-api.com
+        // 1. Primary Live Spot API: open.er-api.com
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 7000);
-          const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: controller.signal });
+          const res = await fetch('https://open.er-api.com/v6/latest/USD', {
+            signal: controller.signal,
+            cache: 'no-store'
+          });
           clearTimeout(timeoutId);
           if (res.ok) {
             const data = await res.json();
@@ -949,17 +1016,16 @@
               timestampLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             }
           }
-        } catch (_) {
-          // Fall through to secondary feed
-        }
+        } catch (_) {}
 
-        // 2. Secondary Public API: jsDelivr @fawazahmed0/currency-api
+        // 2. Secondary Live Spot API: jsDelivr @fawazahmed0/currency-api
         if (!fetchedRates) {
           try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 7000);
             const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', {
-              signal: controller.signal
+              signal: controller.signal,
+              cache: 'no-store'
             });
             clearTimeout(timeoutId);
             if (res.ok) {
@@ -974,61 +1040,25 @@
                 timestampLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
               }
             }
-          } catch (_) {
-            // Fall through to local offline cache
-          }
+          } catch (_) {}
         }
 
-        // 3. Offline LocalStorage Cache Fallback
         if (fetchedRates) {
           const nowDate = new Date();
           state.usdRates = fetchedRates;
           state.sourceName = usedSource;
           state.updatedAt = timestampLabel;
           state.pulledAtDate = nowDate;
-          try {
-            localStorage.setItem(
-              CACHE_KEY,
-              JSON.stringify({
-                usdRates: fetchedRates,
-                savedAt: nowDate.getTime()
-              })
-            );
-          } catch (_) {}
           els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
           els.sourceLabel.textContent = usedSource;
           els.updatedLabel.textContent = `Updated ${timestampLabel}`;
           if (isManualRefresh) {
-            showToast('Exchange rates updated');
+            showToast('Live exchange rates updated');
           }
         } else {
-          let loadedCache = false;
-          try {
-            const cachedRaw = localStorage.getItem(CACHE_KEY);
-            if (cachedRaw) {
-              const cached = JSON.parse(cachedRaw);
-              if (cached && cached.usdRates) {
-                state.usdRates = cached.usdRates;
-                state.pulledAtDate = new Date(cached.savedAt);
-                const savedTime = new Date(cached.savedAt).toLocaleString([], {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit'
-                });
-                els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
-                els.sourceLabel.textContent = 'Offline Cached Rates';
-                els.updatedLabel.textContent = `Saved ${savedTime}`;
-                loadedCache = true;
-              }
-            }
-          } catch (_) {}
-
-          if (!loadedCache) {
-            els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
-            els.sourceLabel.textContent = 'Feed unavailable — check connection';
-            els.updatedLabel.textContent = '';
-          }
+          els.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
+          els.sourceLabel.textContent = 'Live feed unreachable — check internet connection';
+          els.updatedLabel.textContent = '';
         }
 
         state.isLoading = false;
@@ -1058,7 +1088,6 @@
           state.selectedTargetCurrency = targets[0];
         }
 
-        // Render pair selector tabs
         els.chartPairTabs.innerHTML = targets
           .map((t, idx) => {
             const active = state.chartMode === 'single' && state.selectedTargetCurrency === t;
@@ -1080,7 +1109,6 @@
           })
           .join('');
 
-        // Sync mode buttons
         els.chartModeSingleBtn.className =
           state.chartMode === 'single'
             ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all'
@@ -1152,7 +1180,6 @@
           const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
           const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
 
-          // Horizontal grid lines (4 ticks)
           const yTicks = 4;
           let yGridSvg = '';
           for (let t = 0; t <= yTicks; t++) {
@@ -1167,11 +1194,15 @@
             `;
           }
 
-          // X-axis date/time ticks (start, mid, end)
-          const xIndices = [0, Math.floor((points.length - 1) / 2), points.length - 1];
-          const xTicksSvg = xIndices
+          // Deduplicated X-axis ticks
+          const rawXIndices =
+            points.length <= 2
+              ? [0, points.length - 1]
+              : [0, Math.floor((points.length - 1) / 2), points.length - 1];
+          const xTicksSvg = rawXIndices
             .map((idx, posIdx) => {
-              const anchor = posIdx === 0 ? 'start' : posIdx === 2 ? 'end' : 'middle';
+              const isLast = posIdx === rawXIndices.length - 1;
+              const anchor = posIdx === 0 ? 'start' : isLast ? 'end' : 'middle';
               return `
                 <text x="${coords[idx].x.toFixed(1)}" y="${height - 6}" text-anchor="${anchor}" fill="${axisTextColor}" font-size="10" font-family="ui-monospace, monospace">
                   ${formatChartAxisLabel(points[idx], isIntraday)}
@@ -1180,7 +1211,6 @@
             })
             .join('');
 
-          // Hover crosshair & floating card
           let hoverSvg = '';
           const hIdx = state.hoveredIndex !== null ? Math.min(coords.length - 1, Math.max(0, state.hoveredIndex)) : coords.length - 1;
           const activePt = coords[hIdx];
@@ -1188,7 +1218,7 @@
           const sign = pctFromStart > 0 ? '+' : '';
           const dateTimeLabel = formatChartTooltipDate(activePt, isIntraday);
 
-          els.chartTitleSummary.textContent = `1 ${state.baseCurrency} → ${target} (${formatChartTooltipDate(points[0], isIntraday)} to ${formatChartTooltipDate(points[points.length - 1], isIntraday)})`;
+          els.chartTitleSummary.textContent = `1 ${state.baseCurrency} → ${target} (${formatChartTooltipDate(points[0], isIntraday)} to ${formatChartTooltipDate(points[points.length - 1], isIntraday)}) • ${points.length} data points`;
           els.chartHoverReadout.innerHTML = `<span class="font-semibold">${dateTimeLabel}</span>: 1 ${state.baseCurrency} = <span class="font-bold text-indigo-600 dark:text-indigo-400">${formatRate(activePt.value, decimals)} ${target}</span> (${sign}${pctFromStart.toFixed(2)}%)`;
 
           if (state.hoveredIndex !== null) {
@@ -1287,10 +1317,14 @@
           }
 
           const zeroY = getY(0);
-          const xIndices = [0, Math.floor((series.length - 1) / 2), series.length - 1];
-          const xTicksSvg = xIndices
+          const rawXIndices =
+            series.length <= 2
+              ? [0, series.length - 1]
+              : [0, Math.floor((series.length - 1) / 2), series.length - 1];
+          const xTicksSvg = rawXIndices
             .map((idx, posIdx) => {
-              const anchor = posIdx === 0 ? 'start' : posIdx === 2 ? 'end' : 'middle';
+              const isLast = posIdx === rawXIndices.length - 1;
+              const anchor = posIdx === 0 ? 'start' : isLast ? 'end' : 'middle';
               return `
                 <text x="${getX(idx).toFixed(1)}" y="${height - 6}" text-anchor="${anchor}" fill="${axisTextColor}" font-size="10" font-family="ui-monospace, monospace">
                   ${formatChartAxisLabel(series[idx], isIntraday)}
@@ -1322,7 +1356,7 @@
             .filter(Boolean)
             .join(' &bull; ');
 
-          els.chartTitleSummary.textContent = `Normalized % performance from ${state.baseCurrency} (${formatChartTooltipDate(series[0], isIntraday)} → ${formatChartTooltipDate(series[series.length - 1], isIntraday)})`;
+          els.chartTitleSummary.textContent = `Normalized % performance from ${state.baseCurrency} (${formatChartTooltipDate(series[0], isIntraday)} → ${formatChartTooltipDate(series[series.length - 1], isIntraday)}) • ${series.length} points`;
           els.chartHoverReadout.innerHTML = `<span class="font-semibold">${compareDateLabel}</span>: ${summaryBits}`;
 
           let hoverSvg = '';
@@ -1485,7 +1519,7 @@
       }
 
       // =========================================================================
-      // HISTORICAL DATA FETCHING & TREND ASSESSMENT CARDS
+      // HISTORICAL & INTRADAY DATA FETCHING
       // =========================================================================
       function appendTodayLivePoint(series, baseCode, endDateStr, isIntraday = false) {
         if (!Array.isArray(series) || series.length === 0 || !state.usdRates) return series;
@@ -1511,7 +1545,7 @@
         if (isIntraday) {
           if (last.date === liveLabel) {
             last.rates = { ...last.rates, ...liveRates };
-          } else {
+          } else if (liveLabel > last.date) {
             copy.push({ date: liveLabel, rates: liveRates });
           }
         } else if (last.date === today) {
@@ -1523,15 +1557,14 @@
       }
 
       async function fetchIntradaySeries(base, targets) {
-        // Attempt real 24h intraday hourly FX bars via CORS-enabled Yahoo Finance endpoints
-        const bucketMap = new Map();
         const activeTargets = targets.filter((t) => t !== base);
+        const bucketMap = new Map();
 
-        const fetchWithTimeout = async (url, ms = 4500) => {
+        const fetchJsonWithTimeout = async (url, ms = 5500) => {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), ms);
           try {
-            const res = await fetch(url, { signal: controller.signal });
+            const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
             clearTimeout(timeoutId);
             if (!res.ok) return null;
             return await res.json();
@@ -1541,6 +1574,53 @@
           }
         };
 
+        // 1. Primary Direct Intraday Feed: Twelve Data (native CORS, 15min bars over 24h)
+        if (state.twelveDataApiKey) {
+          const tdResults = await Promise.all(
+            activeTargets.map(async (target) => {
+              const symbol = `${base}/${target}`;
+              const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=15min&outputsize=96&apikey=${encodeURIComponent(state.twelveDataApiKey)}`;
+              const data = await fetchJsonWithTimeout(url, 6000);
+              if (data && Array.isArray(data.values) && data.values.length >= 2) {
+                const pts = data.values
+                  .map((v) => {
+                    const val = parseFloat(v.close);
+                    // Twelve Data returns "YYYY-MM-DD HH:MM:SS"
+                    const label = typeof v.datetime === 'string' ? v.datetime.slice(0, 16) : '';
+                    return Number.isFinite(val) && label ? { label, value: val } : null;
+                  })
+                  .filter(Boolean)
+                  .reverse();
+                return { target, pts };
+              }
+              return { target, pts: [] };
+            })
+          );
+
+          tdResults.forEach(({ target, pts }) => {
+            pts.forEach((p) => {
+              if (!bucketMap.has(p.label)) {
+                bucketMap.set(p.label, { date: p.label, rates: {} });
+              }
+              bucketMap.get(p.label).rates[target] = p.value;
+            });
+          });
+
+          const tdBuckets = Array.from(bucketMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+          if (tdBuckets.length >= 2) {
+            activeTargets.forEach((t) => {
+              const firstValid = tdBuckets.find((b) => Number.isFinite(b.rates[t]));
+              let lastVal = firstValid ? firstValid.rates[t] : getCrossRate(base, t);
+              tdBuckets.forEach((bucket) => {
+                if (Number.isFinite(bucket.rates[t])) lastVal = bucket.rates[t];
+                else if (Number.isFinite(lastVal)) bucket.rates[t] = lastVal;
+              });
+            });
+            return { series: tdBuckets, sourceLabel: 'Twelve Data Intraday (15m)' };
+          }
+        }
+
+        // 2. Keyless Multi-Relay Intraday Market Feed (15m / 1h FX bars via Yahoo Finance)
         const parseYahooChartJson = (json) => {
           const result = json && json.chart && json.chart.result && json.chart.result[0];
           if (!result || !Array.isArray(result.timestamp)) return [];
@@ -1558,23 +1638,24 @@
             const val = closes[i];
             if (ts >= cutoffSec && Number.isFinite(val) && val > 0) {
               const dt = new Date(ts * 1000);
-              dt.setMinutes(0, 0, 0);
+              dt.setSeconds(0, 0);
               pts.push({ label: formatIntradayLabel(dt), value: val });
             }
           }
           return pts.length >= 2 ? pts : [];
         };
 
-        const results = await Promise.all(
+        const relayResults = await Promise.all(
           activeTargets.map(async (target) => {
             const pairSymbol = `${base}${target}=X`;
-            const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(pairSymbol)}?range=2d&interval=1h`;
-            const proxyUrls = [
-              `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+            const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(pairSymbol)}?range=2d&interval=30m`;
+            const relayUrls = [
+              `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(targetUrl)}`,
+              `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
               `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
             ];
-            for (const proxyUrl of proxyUrls) {
-              const json = await fetchWithTimeout(proxyUrl, 4500);
+            for (const relayUrl of relayUrls) {
+              const json = await fetchJsonWithTimeout(relayUrl, 5000);
               const pts = parseYahooChartJson(json);
               if (pts.length >= 2) return { target, pts };
             }
@@ -1582,7 +1663,7 @@
           })
         );
 
-        results.forEach(({ target, pts }) => {
+        relayResults.forEach(({ target, pts }) => {
           pts.forEach((p) => {
             if (!bucketMap.has(p.label)) {
               bucketMap.set(p.label, { date: p.label, rates: {} });
@@ -1593,22 +1674,18 @@
 
         const sortedBuckets = Array.from(bucketMap.values()).sort((a, b) => a.date.localeCompare(b.date));
         if (sortedBuckets.length >= 2) {
-          // Forward-fill and back-fill any sparse hourly slots across targets
           activeTargets.forEach((t) => {
             const firstValid = sortedBuckets.find((b) => Number.isFinite(b.rates[t]));
             let lastVal = firstValid ? firstValid.rates[t] : getCrossRate(base, t);
             sortedBuckets.forEach((bucket) => {
-              if (Number.isFinite(bucket.rates[t])) {
-                lastVal = bucket.rates[t];
-              } else if (Number.isFinite(lastVal)) {
-                bucket.rates[t] = lastVal;
-              }
+              if (Number.isFinite(bucket.rates[t])) lastVal = bucket.rates[t];
+              else if (Number.isFinite(lastVal)) bucket.rates[t] = lastVal;
             });
           });
-          return { series: sortedBuckets, sourceLabel: 'Intraday Hourly Feed' };
+          return { series: sortedBuckets, sourceLabel: 'Live Market Intraday (30m)' };
         }
 
-        // Guaranteed Fallback 1: Previous ECB daily close -> Live Spot at current time
+        // 3. Fallback: Previous Official Close -> Current Live Spot
         const lookbackStart = new Date();
         lookbackStart.setDate(lookbackStart.getDate() - 5);
         const startStr = toISODate(lookbackStart);
@@ -1624,7 +1701,7 @@
           if (Number.isFinite(r)) liveRates[t] = r;
         });
 
-        const frankfurterData = await fetchWithTimeout(
+        const frankfurterData = await fetchJsonWithTimeout(
           `https://api.frankfurter.app/${startStr}..${endStr}?from=${base}&to=${activeTargets.join(',')}`,
           5000
         );
@@ -1639,32 +1716,10 @@
                   { date: formatIntradayLabel(startDt), rates: mergedStartRates },
                   { date: formatIntradayLabel(nowDt), rates: liveRates }
                 ],
-                sourceLabel: '24h ECB Close → Live Spot'
+                sourceLabel: '24h Close → Live Spot (Add Twelve Data Key for 15m Bars)'
               };
             }
           }
-        }
-
-        // Guaranteed Fallback 2: jsDelivr yesterday daily snapshot -> Live Spot
-        const yesterdayStr = toISODate(startDt);
-        const baseLower = base.toLowerCase();
-        const jsDelivrData = await fetchWithTimeout(
-          `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${yesterdayStr}/v1/currencies/${baseLower}.json`,
-          5000
-        );
-        if (jsDelivrData && jsDelivrData[baseLower] && Object.keys(liveRates).length > 0) {
-          const prevRates = { ...liveRates };
-          activeTargets.forEach((t) => {
-            const v = jsDelivrData[baseLower][t.toLowerCase()];
-            if (Number.isFinite(v)) prevRates[t] = v;
-          });
-          return {
-            series: [
-              { date: formatIntradayLabel(startDt), rates: prevRates },
-              { date: formatIntradayLabel(nowDt), rates: liveRates }
-            ],
-            sourceLabel: '24h Snapshot → Live Spot'
-          };
         }
 
         return null;
@@ -1676,7 +1731,8 @@
         const start = state.startDate;
         const end = state.endDate;
         const isIntraday = state.activePreset === '1D';
-        const cacheKey = `${isIntraday ? '1D' : 'DAILY'}|${base}|${targets.join(',')}|${start}|${end}`;
+        const keySig = isIntraday && state.twelveDataApiKey ? state.twelveDataApiKey.slice(-4) : 'nokey';
+        const cacheKey = `${isIntraday ? '1D' : 'DAILY'}|${keySig}|${base}|${targets.join(',')}|${start}|${end}`;
 
         if (state.historyCache.has(cacheKey)) {
           const cached = state.historyCache.get(cacheKey);
@@ -1704,7 +1760,7 @@
           } else {
             state.historySeries = [];
             if (els.chartTitleSummary) {
-              els.chartTitleSummary.textContent = 'Intraday series unavailable — try 7D or 1M';
+              els.chartTitleSummary.textContent = 'Intraday series unavailable — click "Intraday Feed Key" in header or try 7D';
             }
           }
           renderTrendCards();
@@ -1716,7 +1772,6 @@
         let loadedSeries = null;
         let sourceLabel = 'ECB Reference Series';
 
-        // 1. Primary Historical API: Frankfurter (ECB daily series)
         if (allEcb && start >= EARLIEST_ECB_DATE) {
           try {
             const controller = new AbortController();
@@ -1737,12 +1792,9 @@
                 }
               }
             }
-          } catch (_) {
-            // Fall through to jsDelivr daily archive
-          }
+          } catch (_) {}
         }
 
-        // 2. Secondary Historical API: jsDelivr daily snapshots
         if (!loadedSeries) {
           try {
             const clampedStart = start < EARLIEST_JSDELIVR_DATE ? EARLIEST_JSDELIVR_DATE : start;
@@ -1789,9 +1841,7 @@
               loadedSeries = validSnapshots;
               sourceLabel = 'jsDelivr Daily Archive';
             }
-          } catch (_) {
-            // Leave null if unavailable
-          }
+          } catch (_) {}
         }
 
         if (loadedSeries && loadedSeries.length >= 2) {
@@ -2076,7 +2126,6 @@
           return { preset: '1D', startDate: r.startDate, endDate: r.endDate };
         }
 
-        // Relative patterns: "last 45 days", "18 months", "2 weeks", "3 years"
         const relMatch = text.match(/^(?:last|past)?\s*(\d+)\s*(day|days|d|week|weeks|w|month|months|m|year|years|y)$/i);
         if (relMatch) {
           const count = parseInt(relMatch[1], 10);
@@ -2091,7 +2140,6 @@
           }
         }
 
-        // Explicit range separator: "Jan 2025 - Dec 2025" or "2025-01-01 to 2025-06-30"
         const rangeParts = text.split(/\s*(?:to|through|until|–|—|-)\s*/i);
         if (rangeParts.length === 2) {
           const d1 = new Date(rangeParts[0]);
@@ -2168,6 +2216,35 @@
         els.themeToggle.addEventListener('click', toggleTheme);
         els.refreshBtn.addEventListener('click', () => fetchExchangeRates(true));
 
+        els.apiKeyBtn.addEventListener('click', () => {
+          els.apiKeyPanel.classList.toggle('hidden');
+        });
+
+        els.saveApiKeyBtn.addEventListener('click', () => {
+          const key = (els.twelveDataKeyInput.value || '').trim();
+          state.twelveDataApiKey = key;
+          saveTwelveDataKey(key);
+          state.historyCache.clear();
+          syncApiKeyUI();
+          els.apiKeyPanel.classList.add('hidden');
+          showToast(key ? 'Twelve Data intraday key saved' : 'Intraday key cleared');
+          if (state.activePreset === '1D') {
+            fetchHistoricalRates();
+          }
+        });
+
+        els.clearApiKeyBtn.addEventListener('click', () => {
+          els.twelveDataKeyInput.value = '';
+          state.twelveDataApiKey = '';
+          saveTwelveDataKey('');
+          state.historyCache.clear();
+          syncApiKeyUI();
+          showToast('Intraday key removed');
+          if (state.activePreset === '1D') {
+            fetchHistoricalRates();
+          }
+        });
+
         els.autoRefreshSelect.addEventListener('change', (e) => {
           const mins = Number(e.target.value);
           if (!VALID_REFRESH_INTERVALS.includes(mins)) return;
@@ -2205,7 +2282,6 @@
           setBaseCurrency(e.target.value);
         });
 
-        // Amount input & presets
         els.amountInput.addEventListener('input', (e) => {
           const val = parseFloat(e.target.value);
           state.amount = Number.isFinite(val) && val >= 0 ? val : 0;
@@ -2227,7 +2303,6 @@
           });
         });
 
-        // Delegated clicks for copy buttons, trend cards, and chart tabs
         document.addEventListener('click', (e) => {
           const copyBtn = e.target.closest('.copy-btn');
           if (copyBtn) {
@@ -2258,7 +2333,6 @@
           }
         });
 
-        // Delegated change events for all currency slot dropdowns
         document.addEventListener('change', (e) => {
           const dropdown = e.target.closest('.slot-dropdown');
           if (dropdown) {
@@ -2267,7 +2341,6 @@
           }
         });
 
-        // Timeline preset buttons
         document.querySelectorAll('.timeline-preset-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const preset = btn.dataset.preset;
@@ -2280,7 +2353,6 @@
           });
         });
 
-        // Manual calendar pickers
         els.startDateInput.addEventListener('change', () => {
           if (els.startDateInput.value) {
             state.activePreset = null;
@@ -2299,11 +2371,10 @@
           }
         });
 
-        // Smart range text input
         const applySmartRange = () => {
           const parsed = parseSmartRangeText(els.smartRangeInput.value);
           if (!parsed) {
-            showToast('Try e.g. "last 45 days", "18 months", or "Jan 2025 - Dec 2025"');
+            showToast('Try e.g. "1d", "last 45 days", "18 months", or "Jan 2025 - Dec 2025"');
             return;
           }
           state.activePreset = parsed.preset;
@@ -2322,7 +2393,6 @@
           }
         });
 
-        // Chart mode toggle buttons
         els.chartModeSingleBtn.addEventListener('click', () => {
           state.chartMode = 'single';
           renderTrendCards();
@@ -2335,7 +2405,6 @@
           renderChart();
         });
 
-        // Mouse & touch scrubbing on chart
         els.chartContainer.addEventListener('mousemove', (e) => handleChartPointerMove(e.clientX));
         els.chartContainer.addEventListener('mouseleave', () => {
           state.hoveredIndex = null;
@@ -2366,6 +2435,7 @@
       // BOOT SEQUENCE
       // =========================================================================
       initTheme();
+      syncApiKeyUI();
       syncHeaderSlotsUI();
       syncTimelineUI();
       renderBaseSelector();
